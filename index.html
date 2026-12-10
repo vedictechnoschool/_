@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="en" style="scroll-behavior: smooth;">
+<head>
+<script>/* signed-in visitors get the member view of this same page, with no flash of the public version */(function(){try{if(sessionStorage.getItem("vts-user")||Object.keys(localStorage).some(function(k){return/^sb-.*-auth-token$/.test(k)})){document.documentElement.classList.add("member");var r=localStorage.getItem("vts-role");if(r&&r!=="student")document.documentElement.classList.add("staff")}}catch(e){}})();</script>
+    <meta charset="UTF-8">
+    <meta name="google-site-verification" content="3mtDmQDuazValopAmPdDEIOGdap7_BOccQoOjEMWt3o" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Admissions open at Vedic Techno School – the best CBSE English Medium School in Pipili, Puri. Smart classrooms, AC hostel, and holistic education from Nursery to Class 10. Enquire now!">
+    <meta name="author" content="Vedic Techno School">
+    <meta name="robots" content="index,follow">
+    <meta name="theme-color" content="#2563EB">
+    <title>Vedic Techno School | CBSE English Medium School | Pipili, Puri</title>
+    <link rel="canonical" href="https://vedictechnoschool.github.io/">
+    <link rel="icon" type="image/jpeg" href="logo.jpeg">
+    <link rel="apple-touch-icon" href="logo.jpeg">
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Vedic Techno School">
+    <meta property="og:description" content="CBSE English Medium School in Pipili, Puri, Odisha.">
+    <meta property="og:url" content="https://vedictechnoschool.github.io/">
+    <meta property="og:image" content="https://vedictechnoschool.github.io/logo.jpeg">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Vedic Techno School">
+    <meta name="twitter:description" content="CBSE English Medium School in Pipili, Puri, Odisha.">
+    <meta name="twitter:image" content="https://vedictechnoschool.github.io/logo.jpeg">
+    <script type="application/ld+json">
+    {
+      "@context":"https://schema.org",
+      "@type":"School",
+      "name":"Vedic Techno School",
+      "url":"https://vedictechnoschool.github.io/",
+      "logo":"https://vedictechnoschool.github.io/logo.jpeg",
+      "email":"vedictechnoschool@gmail.com",
+      "telephone":"+91-9861180727",
+      "address":{
+        "@type":"PostalAddress",
+        "addressLocality":"Pipili",
+        "addressRegion":"Odisha",
+        "postalCode":"752104",
+        "addressCountry":"IN"
+      }
+    }
+    </script>
+    <script type="application/ld+json" id="aggregateRatingSchema"></script>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Merriweather:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+  import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+  const firebaseConfig = {
+    apiKey: "AIzaSyA6vW0z4NycpyJRmbbr6Ceh9aodhO8PJxE",
+    authDomain: "vedic-techno-school-fd82d.firebaseapp.com",
+    projectId: "vedic-techno-school-fd82d",
+    storageBucket: "vedic-techno-school-fd82d.firebasestorage.app",
+    messagingSenderId: "310210160116",
+    appId: "1:310210160116:web:5ce5ae511a45e2556d45a1",
+    measurementId: "G-J9ZN4QED26"
+  };
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  window.addEventListener('DOMContentLoaded', () => {
+    const reviewForm = document.getElementById('reviewForm');
+    const q = query(collection(db, "reviews"), orderBy("createdAt", "desc"));
+    onSnapshot(q, (snapshot) => {
+      const allReviews = [];
+      snapshot.forEach((doc) => {
+        allReviews.push(doc.data());
+      });
+      window.renderReviews(allReviews);
+      updateAggregateRating(allReviews);
+    });
+    reviewForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('reviewerName').value.trim();
+      const rating = parseInt(document.getElementById('reviewRating').value);
+      const review = document.getElementById('reviewText').value.trim();
+      if (!name || !rating || !review) return alert('Please fill all fields.');
+      await addDoc(collection(db, "reviews"), {
+        name, rating, review, createdAt: serverTimestamp()
+      });
+      reviewForm.reset();
+      document.getElementById('charCount').textContent = '0 / 300 characters';
+      const successMsg = document.getElementById('reviewSuccessMsg');
+      if (successMsg) {
+        successMsg.classList.remove('hidden');
+        setTimeout(() => { successMsg.classList.add('hidden'); }, 4000);
+      }
+    });
+    const faders = document.querySelectorAll('.fade-in');
+    const appearOptions = { threshold: 0.2, rootMargin: "0px 0px -50px 0px" };
+    const appearOnScroll = new IntersectionObserver((entries, observer)=>{
+      entries.forEach(entry=>{
+        if(entry.isIntersecting){
+          entry.target.style.animation = "fadeInElement 1s ease forwards";
+          observer.unobserve(entry.target);
+        }
+      });
+    }, appearOptions);
+    faders.forEach(fader => appearOnScroll.observe(fader));
+  });
+  function updateAggregateRating(reviews) {
+    if (!reviews.length) return;
+    const total = reviews.length;
+    const sum = reviews.reduce((acc, r) => acc + (r.rating || 0), 0);
+    const average = (sum / total).toFixed(1);
+    const schema = {
+      "@context": "https://schema.org",
+      "@type": "School",
+      "name": "Vedic Techno School",
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": average,
+        "bestRating": "5",
+        "worstRating": "1",
+        "ratingCount": total
+      }
+    };
+    document.getElementById('aggregateRatingSchema').textContent = JSON.stringify(schema);
+  }
+</script>
+<style>
+  /* ============ RESET & GLOBAL ============ */
+  body {
+    font-family: 'Poppins', sans-serif;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    animation: pageFadeIn 0.8s ease forwards;
+    background: #f8fafc;
+    color: #1e293b;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  @keyframes pageFadeIn {
+    to { opacity: 1; }
+  }
+
+  .fade-in {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+
+  @keyframes fadeInElement {
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  ::selection {
+    background: #2563eb;
+    color: #fff;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #f1f5f9;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #93c5fd;
+    border-radius: 10px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #2563eb;
+  }
+
+  /* ============ STICKY ADMISSION BANNER ============ */
+  #admissionBanner {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    background: linear-gradient(90deg, #f59e0b, #f97316);
+    color: #1e1b4b;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 16px;
+    font-weight: 600;
+    font-size: 0.9rem;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    transition: transform 0.3s ease;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  #admissionBanner.hidden {
+    transform: translateY(-100%);
+  }
+  #admissionBanner .banner-text {
+    font-size: 0.9rem;
+  }
+  #admissionBanner .banner-btn {
+    background: #1e1b4b;
+    color: #fff;
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 0.3s;
+    font-size: 0.85rem;
+  }
+  #admissionBanner .close-banner {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    cursor: pointer;
+    font-size: 1.4rem;
+    line-height: 1;
+    background: none;
+    border: none;
+    color: inherit;
+    font-weight: 700;
+    padding: 0 4px;
+  }
+  @media (max-width: 768px) {
+    #admissionBanner {
+      padding: 6px 12px;
+      font-size: 0.8rem;
+    }
+    #admissionBanner .banner-text {
+      font-size: 0.8rem;
+    }
+    #admissionBanner .banner-btn {
+      padding: 4px 12px;
+      font-size: 0.75rem;
+    }
+  }
+
+  /* ============ NAVBAR ============ */
+  #navbar {
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    backdrop-filter: blur(0px);
+    -webkit-backdrop-filter: blur(0px);
+  }
+
+  .scrolled {
+    background-color: rgba(255, 255, 255, 0.95) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08) !important;
+    backdrop-filter: blur(20px) !important;
+    -webkit-backdrop-filter: blur(20px) !important;
+  }
+
+  .scrolled .nav-link,
+  .scrolled .school-name {
+    color: #1e1b4b !important;
+  }
+
+  .scrolled #menuBtn .bar {
+    background-color: #1e1b4b !important;
+  }
+
+  .nav-link {
+    position: relative;
+    transition: all 0.3s ease;
+    padding: 6px 0;
+    text-decoration: none;
+  }
+
+  .nav-link::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 50%;
+    transform: translateX(-50%) scaleX(0);
+    width: 70%;
+    height: 2px;
+    border-radius: 2px;
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  @media (hover: hover) {
+    .nav-link:hover::after {
+      transform: translateX(-50%) scaleX(1);
+    }
+  }
+
+  .nav-link.active {
+    color: #fbbf24 !important;
+    font-weight: 700;
+  }
+  .nav-link.active::after {
+    transform: translateX(-50%) scaleX(1);
+  }
+
+  .nav-link[href="#home"]::after { background: #ec4899; }
+  .nav-link[href="#news"]::after { background: #10b981; }
+  .nav-link[href="#about"]::after { background: #8b5cf6; }
+  .nav-link[href="#facilities"]::after { background: #3b82f6; }
+  .nav-link[href="#leadership"]::after { background: #ef4444; }
+  .nav-link[href="#gallery"]::after { background: #f59e0b; }
+  .nav-link[href="#reviews"]::after { background: #f97316; }
+  .nav-link[href="#contact"]::after { background: #06b6d4; }
+
+  #menuBtn.open .bar:nth-child(1) {
+    transform: rotate(45deg) translate(5px, 5px);
+  }
+  #menuBtn.open .bar:nth-child(2) {
+    opacity: 0;
+  }
+  #menuBtn.open .bar:nth-child(3) {
+    transform: rotate(-45deg) translate(5px, -5px);
+  }
+
+  #navLinksMobile {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    background: linear-gradient(180deg, #1e1b4b 0%, #312e81 100%);
+    border-radius: 0 0 16px 16px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  }
+
+  #navLinksMobile.open {
+    max-height: 600px;
+  }
+
+  #navLinksMobile a {
+    display: block;
+    padding: 14px 0;
+    text-align: center;
+    color: #e2e8f0;
+    font-weight: 600;
+    font-size: 1rem;
+    letter-spacing: 0.3px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all 0.3s ease;
+  }
+
+  @media (hover: hover) {
+    #navLinksMobile a:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      letter-spacing: 1px;
+    }
+  }
+
+  @media(min-width:768px) {
+    #navLinksMobile {
+      display: none !important;
+    }
+  }
+
+  /* ============ HERO ============ */
+  #home {
+    position: relative;
+  }
+
+  .hero-overlay {
+    background: linear-gradient(
+      135deg,
+      rgba(30, 27, 75, 0.78) 0%,
+      rgba(37, 99, 235, 0.65) 40%,
+      rgba(147, 51, 234, 0.55) 70%,
+      rgba(190, 24, 93, 0.5) 100%
+    );
+  }
+
+  .hero-logo {
+    height: 120px;
+    width: 120px;
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+    margin-bottom: 1.25rem;
+    border-radius: 50%;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.3), 0 0 0 6px rgba(255, 255, 255, 0.15);
+    animation: logoFloat 3s ease-in-out infinite;
+  }
+
+  @keyframes logoFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  @media (max-width: 1024px) {
+    .hero-logo {
+      height: 90px;
+      width: 90px;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .hero-logo {
+      height: 65px;
+      width: 65px;
+      box-shadow: 0 6px 25px rgba(0, 0, 0, 0.3), 0 0 0 4px rgba(255, 255, 255, 0.15);
+    }
+  }
+
+  #home h1 {
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+  }
+
+  #home p {
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+    font-weight: 400;
+  }
+
+  #home .bg-yellow-400 {
+    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 20px rgba(250, 204, 21, 0.4);
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  @media (hover: hover) {
+    #home .bg-yellow-400:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 30px rgba(250, 204, 21, 0.55);
+    }
+  }
+
+  /* Typing effect */
+  .typing-container {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: #fbbf24;
+    margin-bottom: 1.5rem;
+    height: 2rem;
+  }
+  .typing-text::after {
+    content: '|';
+    animation: blink 1s step-end infinite;
+    margin-left: 2px;
+    font-weight: 300;
+  }
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+
+  /* ============ SECTION HEADINGS ============ */
+  section h2 {
+    position: relative;
+    display: inline-block;
+    letter-spacing: -0.5px;
+  }
+
+  section h2::after {
+    content: '';
+    position: absolute;
+    bottom: -8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 60px;
+    height: 4px;
+    border-radius: 2px;
+  }
+
+  #news h2::after { background: linear-gradient(90deg, #10b981, #34d399); }
+  #about h2::after { background: linear-gradient(90deg, #8b5cf6, #ec4899); }
+  #facilities h2::after { background: linear-gradient(90deg, #3b82f6, #8b5cf6); }
+  #leadership h2::after { background: linear-gradient(90deg, #10b981, #3b82f6); }
+  #gallery h2::after { background: linear-gradient(90deg, #f59e0b, #ef4444); }
+  #reviews h2::after { background: linear-gradient(90deg, #f59e0b, #f97316); }
+  #contact h2::after { background: linear-gradient(90deg, #3b82f6, #06b6d4); }
+
+  /* ============ NEWS ============ */
+  #news {
+    background: linear-gradient(135deg, #f0f9ff, #e0f2fe);
+  }
+  .news-card {
+    transition: all 0.3s ease;
+  }
+  @media (hover: hover) {
+    .news-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+    }
+  }
+
+  /* ============ ABOUT ============ */
+  #about {
+    background: linear-gradient(135deg, #faf5ff 0%, #fce7f3 30%, #ede9fe 60%, #e0e7ff 100%);
+    position: relative;
+    overflow: hidden;
+  }
+
+  #about::before {
+    content: '';
+    position: absolute;
+    top: -80px;
+    right: -80px;
+    width: 250px;
+    height: 250px;
+    background: rgba(139, 92, 246, 0.06);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  #about::after {
+    content: '';
+    position: absolute;
+    bottom: -60px;
+    left: -60px;
+    width: 200px;
+    height: 200px;
+    background: rgba(236, 72, 153, 0.05);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  #about p {
+    font-size: 1.1rem;
+    line-height: 1.9;
+    position: relative;
+    z-index: 1;
+  }
+
+  #about b {
+    color: #4338ca;
+    font-weight: 700;
+  }
+
+  /* ============ FACILITIES ============ */
+  #facilities {
+    background: linear-gradient(180deg, #ffffff 0%, #f8fafc 50%, #f1f5f9 100%);
+  }
+
+  #facilities .grid > div {
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 1px solid transparent;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #facilities .grid > div::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    border-radius: 2px 2px 0 0;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  #facilities .grid > div:nth-child(1)::before { background: linear-gradient(90deg, #3b82f6, #6366f1); }
+  #facilities .grid > div:nth-child(2)::before { background: linear-gradient(90deg, #ec4899, #f43f5e); }
+  #facilities .grid > div:nth-child(3)::before { background: linear-gradient(90deg, #10b981, #14b8a6); }
+  #facilities .grid > div:nth-child(4)::before { background: linear-gradient(90deg, #f59e0b, #f97316); }
+
+  @media (hover: hover) {
+    #facilities .grid > div:hover::before {
+      opacity: 1;
+    }
+    #facilities .grid > div:hover {
+      transform: translateY(-8px);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+      border-color: rgba(0, 0, 0, 0.05);
+    }
+  }
+
+  #facilities .grid > div h3 {
+    font-weight: 700;
+    letter-spacing: -0.3px;
+  }
+
+  /* ============ LEADERSHIP ============ */
+  #leadership {
+    background: linear-gradient(180deg, #eef2ff 0%, #faf5ff 50%, #fff1f2 100%);
+    position: relative;
+  }
+
+  #leadership .grid > div {
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    position: relative;
+    overflow: hidden;
+  }
+
+  @media (hover: hover) {
+    #leadership .grid > div:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.1);
+    }
+    #leadership .grid > div:hover img {
+      transform: scale(1.05);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.18);
+    }
+  }
+
+  #leadership .grid > div img {
+    transition: all 0.4s ease;
+    border: 4px solid #fff;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+  }
+
+  /* ============ GALLERY ============ */
+  #gallery {
+    background: linear-gradient(180deg, #f0f9ff 0%, #e0f2fe 50%, #f0f9ff 100%);
+  }
+
+  .gallery-container {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16/9;
+    overflow: hidden;
+    border-radius: 20px;
+    box-shadow: 0 15px 50px rgba(0, 0, 0, 0.15);
+    border: 3px solid #fff;
+  }
+
+  .gallery-slide {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 0.8s ease-in-out;
+    border-radius: 17px;
+    overflow: hidden;
+  }
+
+  .gallery-slide img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 17px;
+  }
+
+  .gallery-slide.active {
+    opacity: 1;
+    position: relative;
+  }
+
+  .prev,
+  .next {
+    cursor: pointer;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+    font-size: 18px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.45);
+    user-select: none;
+    z-index: 10;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
+
+  .next { right: 14px; }
+  .prev { left: 14px; }
+
+  @media (hover: hover) {
+    .prev:hover,
+    .next:hover {
+      background: rgba(37, 99, 235, 0.8);
+      transform: translateY(-50%) scale(1.1);
+      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+    }
+  }
+
+  .dots-container {
+    text-align: center;
+    margin-top: 16px;
+  }
+
+  .dots-container .dot {
+    cursor: pointer;
+    height: 12px;
+    width: 12px;
+    margin: 0 5px;
+    background-color: #cbd5e1;
+    border-radius: 50%;
+    display: inline-block;
+    transition: all 0.4s ease;
+  }
+
+  .dots-container .dot.active {
+    background-color: #2563eb;
+    width: 30px;
+    border-radius: 6px;
+  }
+
+  /* ============ REVIEWS ============ */
+  #reviews {
+    background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 30%, #fff7ed 70%, #fff1f2 100%);
+  }
+
+  #reviews .bg-white {
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06);
+    transition: all 0.3s ease;
+  }
+
+  #reviews input,
+  #reviews select,
+  #reviews textarea {
+    border: 2px solid #e2e8f0;
+    transition: all 0.3s ease;
+    font-family: 'Poppins', sans-serif;
+    font-size: 0.95rem;
+  }
+
+  #reviews input:focus,
+  #reviews select:focus,
+  #reviews textarea:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+  }
+
+  #reviews button[type="submit"] {
+    background: linear-gradient(135deg, #4f46e5, #6366f1);
+    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 15px rgba(79, 70, 229, 0.35);
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+
+  @media (hover: hover) {
+    #reviews button[type="submit"]:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(79, 70, 229, 0.5);
+      background: linear-gradient(135deg, #4338ca, #4f46e5);
+    }
+  }
+
+  #reviewText {
+    min-height: 120px;
+    max-height: 200px;
+    resize: vertical;
+  }
+
+  /* Review slider container: fixed height on mobile to prevent jumps */
+  #reviewsList {
+    min-height: 240px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .review-slide {
+    display: none;
+    opacity: 0;
+    transition: opacity 0.5s ease-in-out;
+    min-height: 180px;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+  }
+
+  .review-slide.active {
+    display: block;
+    opacity: 1;
+  }
+
+  .review-slide .stars {
+    font-size: 1.5rem;
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+
+  .review-prev,
+  .review-next {
+    cursor: pointer;
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 10px 14px;
+    color: #374151;
+    font-weight: bold;
+    font-size: 18px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+    user-select: none;
+    z-index: 10;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  }
+
+  .review-prev { left: -8px; }
+  .review-next { right: -8px; }
+
+  @media (hover: hover) {
+    .review-prev:hover,
+    .review-next:hover {
+      background: #fff;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.15);
+      transform: translateY(-50%) scale(1.08);
+    }
+  }
+
+  .review-dots .dot {
+    cursor: pointer;
+    height: 10px;
+    width: 10px;
+    margin: 0 4px;
+    background-color: #cbd5e1;
+    border-radius: 50%;
+    display: inline-block;
+    transition: all 0.4s ease;
+  }
+
+  .review-dots .dot.active {
+    background-color: #6366f1;
+    width: 26px;
+    border-radius: 5px;
+  }
+
+  .review-success-msg {
+    transition: opacity 0.3s ease;
+  }
+
+  #charCount {
+    font-size: 0.85rem;
+    color: #6b7280;
+  }
+
+  /* ============ CONTACT ============ */
+  #contact {
+    background: linear-gradient(180deg, #eff6ff 0%, #e0e7ff 40%, #c7d2fe 100%);
+  }
+
+  #contact .bg-white {
+    border: 1px solid rgba(0, 0, 0, 0.04);
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+  }
+
+  #contact input,
+  #contact select,
+  #contact textarea {
+    border: 2px solid #e2e8f0;
+    transition: all 0.3s ease;
+    font-family: 'Poppins', sans-serif;
+    font-size: 0.95rem;
+    background: #f8fafc;
+  }
+
+  #contact input:focus,
+  #contact select:focus,
+  #contact textarea:focus {
+    outline: none;
+    border-color: #6366f1;
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.08);
+    background: #fff;
+  }
+
+  #contact button[type="submit"] {
+    background: linear-gradient(135deg, #4f46e5, #6366f1);
+    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 0 4px 15px rgba(79, 70, 229, 0.35);
+    font-weight: 600;
+    letter-spacing: 0.3px;
+  }
+
+  @media (hover: hover) {
+    #contact button[type="submit"]:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 25px rgba(79, 70, 229, 0.5);
+      background: linear-gradient(135deg, #4338ca, #4f46e5);
+    }
+  }
+
+  .social-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+  }
+
+  .social-links a {
+    transition: all 0.3s ease;
+    padding: 8px 16px;
+    border-radius: 30px;
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid rgba(0, 0, 0, 0.06);
+  }
+
+  @media (hover: hover) {
+    .social-links a:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+      background: #fff;
+    }
+  }
+
+  /* ============ THANK YOU ============ */
+  #thankyou {
+    display: none;
+    background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+    padding: 3rem 1rem;
+    text-align: center;
+  }
+  #thankyou.visible {
+    display: block;
+  }
+
+  /* ============ FOOTER ============ */
+  footer {
+    background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #1e3a5f 100%);
+    font-weight: 400;
+    letter-spacing: 0.3px;
+  }
+
+  /* ============ FLOATING BUTTONS ============ */
+  .floating-btn {
+    position: fixed;
+    bottom: 24px;
+    left: 24px;
+    z-index: 1000;
+  }
+
+  .floating-btn img {
+    width: 55px;
+    height: 55px;
+    border-radius: 50%;
+    box-shadow: 0 6px 20px rgba(37, 211, 102, 0.4);
+    transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+  }
+
+  @media (hover: hover) {
+    .floating-btn img:hover {
+      transform: scale(1.15) rotate(-5deg);
+      box-shadow: 0 10px 30px rgba(37, 211, 102, 0.55);
+    }
+  }
+
+  .back-to-top {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(135deg, #2563eb, #3b82f6);
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.3s ease, visibility 0.3s ease, transform 0.3s ease;
+  }
+
+  .back-to-top.show {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .back-to-top img {
+    width: 20px;
+    height: 20px;
+    filter: invert(1);
+  }
+
+  @media (hover: hover) {
+    .back-to-top:hover {
+      transform: scale(1.15);
+      box-shadow: 0 10px 30px rgba(37, 99, 235, 0.55);
+      background: linear-gradient(135deg, #1d4ed8, #2563eb);
+    }
+  }
+
+  /* ============ RESPONSIVE REFINEMENTS ============ */
+  @media (max-width: 768px) {
+    section {
+      padding-top: 48px !important;
+      padding-bottom: 48px !important;
+    }
+    section h2 {
+      font-size: 1.75rem !important;
+    }
+    #home h1 {
+      font-size: 1.5rem !important;
+    }
+    #home p {
+      font-size: 0.85rem !important;
+    }
+    .floating-btn img {
+      width: 45px;
+      height: 45px;
+    }
+    .back-to-top {
+      width: 42px;
+      height: 42px;
+    }
+    .social-links {
+      gap: 0.8rem;
+    }
+    .social-links a {
+      padding: 6px 10px;
+      font-size: 0.8rem;
+    }
+    .gallery-container {
+      aspect-ratio: 4/3;
+      border-radius: 14px;
+    }
+    .prev,
+    .next {
+      width: 34px;
+      height: 34px;
+      font-size: 14px;
+    }
+    #reviewText {
+      min-height: 100px;
+      max-height: 160px;
+    }
+    /* Fixed height for review slider on mobile */
+    #reviewsList {
+      height: 260px;
+      overflow-y: auto;
+    }
+    .review-slide {
+      min-height: auto;
+    }
+  }
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600&family=Noto+Sans+Oriya:wght@400;600&display=swap" rel="stylesheet">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="school.css">
+<script src="i18n.js"></script>
+<style>
+/* Member view: what a logged-in person sees on this same page */
+.member-only{display:none!important}
+html.member .member-only{display:revert!important}
+html.member #about,html.member #facilities,html.member #leadership,html.member #contact,html.member #thankyou,html.member a[href="#about"],html.member a[href="#facilities"],html.member a[href="#leadership"],html.member a[href="#contact"],html.member #home,html.member #admissions,html.member #updates,html.member #admissionBanner,html.member a[href="login.html"],html.member a[href="admission.html"],html.member a[href="#admissions"],html.member .site-foot a[href="#contact"]{display:none!important}
+#memberHome{padding-top:96px;min-height:60vh}
+#memberHome .wrap{max-width:1000px;margin:0 auto;padding:0 16px 30px}
+#memberHome .mhero{background:linear-gradient(160deg,rgba(30,27,75,.88),rgba(88,56,200,.72) 60%,rgba(255,107,157,.55)),url(school.jpeg) center/cover;color:#fff;border-radius:26px;padding:34px 28px;margin-bottom:18px;box-shadow:0 18px 50px rgba(30,27,75,.3)}
+#memberHome .mhero h1{font-size:clamp(1.6rem,4vw,2.4rem);font-weight:800;margin:0 0 8px;color:#fff}
+#memberHome .mhero .badge{background:rgba(255,255,255,.25);color:#fff}
+#memberHome h2::after{display:none}
+#memberHome h2{text-align:left;font-size:1.35rem;font-weight:700;margin:0 0 10px;color:#1e1b4b}
+#memberHome h3{font-size:1.05rem;font-weight:700;margin:0;color:#1e1b4b}
+#memberHome p{margin:0 0 8px}
+#memberHome .card{color:#1e1b4b}
+/* navigation: a row of big sections with sub-sections inside. In portal.js set NAV_MODE="tiles" to get a tile for every section instead. */
+#memberHome .tabs{display:flex;flex-wrap:wrap;gap:8px;overflow:visible;margin-bottom:14px}
+#memberHome .tabs.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:16px}
+#memberHome .tabs.tiles .tab{padding:12px 10px;border-radius:14px;text-align:center;font-size:.92rem;line-height:1.25;min-height:50px;display:flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,.95);box-shadow:0 4px 14px rgba(124,92,255,.1);white-space:normal;color:#1e1b4b}
+#memberHome .tabs.tiles .tab:nth-child(6n+1){background:#fff4cf}#memberHome .tabs.tiles .tab:nth-child(6n+2){background:#ffe1ee}#memberHome .tabs.tiles .tab:nth-child(6n+3){background:#ebe1ff}#memberHome .tabs.tiles .tab:nth-child(6n+4){background:#e1eeff}#memberHome .tabs.tiles .tab:nth-child(6n+5){background:#ddf4ea}#memberHome .tabs.tiles .tab:nth-child(6n+6){background:#ffe9d6}
+#memberHome .tab.on{background:linear-gradient(135deg,#ff6b9d,#8b5cf6 60%,#22c7c0)!important;color:#fff;border-color:transparent}
+#memberHome .sec.single{padding:18px 20px}#memberHome .sectitle{font-size:1.3rem;font-weight:800;margin:0 0 12px;color:#1e1b4b;text-align:left}#memberHome .sec.single .secbody{padding:0}
+.replybox{background:#efe9ff;border-radius:12px;padding:10px 14px;margin-top:8px;color:#1e1b4b}.item textarea{margin:6px 0}
+@media(max-width:700px){#memberHome .tabs:not(.tiles) .tab{padding:8px 16px;font-size:.9rem}#memberHome .tabs.tiles{grid-template-columns:repeat(2,1fr);gap:8px}#memberHome .tabs.tiles .tab{font-size:.88rem;padding:10px 8px}}
+#memberHome table{width:100%}
+.dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}.dash .card{margin:0}.big{font-size:2rem;font-weight:800;line-height:1.1}.mini{color:#5b6082;font-size:.85rem}
+html.member #liveNotices,html.member #newsGrid{display:none!important}
+html.staff #gallery,html.staff a[href="#gallery"]{display:none!important}
+.nav-link[href="#"]::after{background:#f43f5e}
+/* grouped, collapsible sections in the member area */
+#memberHome .sec{background:var(--glass);border:1px solid #fff;border-radius:18px;margin-bottom:12px;box-shadow:0 6px 24px rgba(124,92,255,.1);overflow:hidden}
+#memberHome .sechead{width:100%;display:flex;justify-content:space-between;align-items:center;padding:15px 20px;font:inherit;font-weight:700;font-size:1.05rem;color:#1e1b4b;background:transparent;border:0;cursor:pointer;text-align:left}
+#memberHome .sechead i{width:9px;height:9px;border-right:2px solid #8b5cf6;border-bottom:2px solid #8b5cf6;transform:rotate(45deg);transition:transform .2s;margin-right:4px}
+#memberHome .sec.open .sechead i{transform:rotate(-135deg)}
+#memberHome .secbody{padding:0 20px 18px}
+.rrow{width:100%;display:flex;justify-content:space-between;align-items:center;padding:12px 14px;margin-top:8px;border:1px solid rgba(139,92,246,.2);border-radius:12px;background:#fff;font:600 1rem Poppins,sans-serif;color:#1e1b4b;cursor:pointer}.rrow b{background:#efe9ff;color:#5b3cc4;border-radius:99px;padding:2px 12px}.rrow.on{background:#f6f3ff}.rlist{padding:6px 6px 2px 12px}.rs{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid rgba(139,92,246,.12);text-align:left}.rs small{display:block;color:#5b6082}
+#memberHome .secbody .card{box-shadow:none;border:1px solid rgba(139,92,246,.18);background:rgba(255,255,255,.6)}
+.addbox{margin:2px 0 14px}.addbox>summary{cursor:pointer;display:inline-block;padding:7px 16px;border-radius:99px;background:linear-gradient(135deg,#ff6b9d,#8b5cf6 60%,#22c7c0);color:#fff;font-weight:600;font-size:.9rem;list-style:none}
+.addbox>summary::-webkit-details-marker{display:none}.addbox[open]>summary{margin-bottom:10px}.addbox .card{margin-top:0}
+#annBox .list,#evBoxM .list{background:var(--glass);border:1px solid #fff;border-radius:22px;padding:6px 22px 10px;box-shadow:0 10px 40px rgba(124,92,255,.13)}
+#annBox h3,#evBoxM h3,#memberHome .item h3{font-size:1.05rem;font-weight:700;margin:0;color:#1e1b4b}#annBox p,#evBoxM p{margin:0 0 8px}#annBox .card{color:#1e1b4b}
+#annBox .item small,#evBoxM .item small{color:#5b6082}
+body.landing{overflow-x:hidden}
+#navbar .nav-link,#navbar .school-name{white-space:nowrap}
+@media(min-width:768px) and (max-width:1279px){#navbar .nav-link{font-size:.8rem}#navbar #navLinksDesktop{gap:0}#navbar .school-name{font-size:.95rem}#navbar .langSel{margin-left:6px;padding:3px 6px}}
+@media(min-width:768px) and (max-width:1000px){#navbar .nav-link[href="#leadership"]{display:none}}
+@media(max-width:700px){#memberHome{padding-top:84px}#memberHome .mhero{padding:22px 18px}}
+/* slim top bar, avatars, notifications */
+#memberHome .mbar{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.82);backdrop-filter:blur(14px);border:1px solid #fff;border-radius:18px;padding:10px 14px;margin-bottom:14px;box-shadow:0 6px 24px rgba(124,92,255,.12)}
+.av{width:46px;height:46px;border-radius:50%;border:2px solid #fff;background:linear-gradient(135deg,#ff6b9d,#8b5cf6 60%,#22c7c0) center/cover no-repeat;color:#fff;font:700 1.15rem Poppins,sans-serif;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;box-shadow:0 3px 10px rgba(124,92,255,.3);padding:0}
+.av.has{color:transparent}.av.sm{width:38px;height:38px;font-size:1rem;cursor:default;vertical-align:middle}
+.mwho{flex:1;min-width:0;text-align:left}.mwho b{display:block;font-size:1.05rem;color:#1e1b4b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mwho small{display:block;color:#5b6082;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bell{width:42px;height:42px;border-radius:50%;border:1px solid rgba(139,92,246,.3);background:#fff;color:#8b5cf6;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none}.bell.on{background:linear-gradient(135deg,#ff6b9d,#8b5cf6 60%,#22c7c0);color:#fff;border-color:transparent}.bell[hidden]{display:none}
+.btn.ghost{background:#fff;color:#5b3cc4;border:1px solid rgba(139,92,246,.3);box-shadow:none}
+.alertbar{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;background:#fff4cf;border:1px solid #ffe08a;border-radius:16px;padding:12px 16px;margin-bottom:14px;color:#5b4300;text-align:left}
+.okc{color:#15803d}.errc{color:#be123c}.mutec{color:#5b6082;font-size:1.3rem}
+.topper{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(139,92,246,.15)}.topper .medal{font-size:1.7rem}.topper b{display:block;color:#1e1b4b}.topper small{color:#5b6082}.subc{margin:8px 0 2px;color:#8b5cf6;font-size:.9rem;font-weight:700}
+.tlist .trow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(139,92,246,.15)}.tinfo{flex:1;min-width:0}.tinfo b{display:block;color:#1e1b4b}.tinfo small{color:#5b6082}
+.ic{width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#efe9ff;color:#8b5cf6;text-decoration:none;flex:none}.ic.wa{background:#dcfce7;color:#15803d}
+.azbar{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}.az{padding:2px 9px;border-radius:8px;border:1px solid rgba(139,92,246,.25);background:#fff;font:600 12px Poppins,sans-serif;cursor:pointer;color:#5b3cc4}.spf{margin-bottom:6px}.splist{height:auto}
+.mn-h{font-size:1.2rem;font-weight:700;color:#1e1b4b;margin:18px 0 8px}
+html.member #memberNews{display:grid!important;grid-template-columns:2fr 1fr;gap:24px;align-items:start}
+@media(max-width:800px){html.member #memberNews{grid-template-columns:1fr}}
+#pushAsk{position:fixed;inset:0;background:rgba(30,27,75,.55);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px}#pushAsk[hidden]{display:none}.pa{background:#fff;border-radius:22px;padding:26px;max-width:380px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3);color:#1e1b4b}.pa h2{font-size:1.3rem;font-weight:800;margin:0 0 8px}
+.rev-helper{background:#f6f3ff;border-radius:14px;padding:12px 14px;text-align:left}.rev-q{font-weight:600;color:#1e1b4b;margin:0 0 8px}.rev-chips{display:flex;flex-wrap:wrap;gap:8px}
+.rchip{padding:6px 14px;border-radius:99px;border:1px solid rgba(139,92,246,.35);background:#fff;font:500 .9rem Poppins,sans-serif;color:#5b3cc4;cursor:pointer}.rchip.on{background:linear-gradient(135deg,#ff6b9d,#8b5cf6 60%,#22c7c0);color:#fff;border-color:transparent}
+.rev-note{font-size:.85rem;color:#5b6082;margin:10px 0 0}.rev-link{background:none;border:0;color:#8b5cf6;font-weight:600;cursor:pointer;text-decoration:underline;padding:0}.rev-helper[hidden]{display:none}
+.credcard{background:#f6f3ff;border:1px solid rgba(139,92,246,.25);border-radius:14px;padding:12px 14px;margin-top:12px;text-align:left;color:#1e1b4b}.credrow{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dotted #b9b3e0}.credrow span{color:#5b6082}.credrow code{font-weight:700;font-size:1.02rem;letter-spacing:.5px;background:#fff;padding:1px 8px;border-radius:6px}
+#credAsk{position:fixed;inset:0;background:rgba(30,27,75,.55);display:flex;align-items:center;justify-content:center;z-index:200;padding:20px}#credAsk[hidden]{display:none}#credAsk .pa{text-align:left;width:100%;max-width:420px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#1e1b4b;color:#fff;padding:10px 22px;border-radius:99px;font-weight:600;z-index:300;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+/* page colours: a purple-pink base and a different soft colour for each section */
+body.landing{background:linear-gradient(180deg,#f0e1ff 0%,#ffdff0 38%,#e3ecff 72%,#fff0d6 100%) fixed!important}
+body.landing section#news{background:linear-gradient(180deg,#fff6d1,#ffeeb8)!important}
+body.landing section#about{background:#e1eeff!important}
+body.landing section#facilities{background:#ffe1ee!important}
+body.landing section#leadership{background:#ebe1ff!important}
+body.landing section#gallery{background:#ddf4ea!important}
+body.landing section#reviews{background:#ffe9d6!important}
+body.landing section#contact{background:#efe6ff!important}
+body.landing section#admissions{background:#fff3d6!important}
+body.landing section#updates{background:#e6f0ff!important}
+</style>
+</head>
+<body class="landing">
+<!-- Sticky Admission Banner -->
+<div id="admissionBanner">
+  <span class="banner-text">🎓 Admissions Open for 2027-28 – Limited Seats!</span>
+  <a href="#contact" class="banner-btn">Enquire Now</a>
+  <button class="close-banner" onclick="closeBanner()">×</button>
+</div>
+
+<nav id="navbar" class="fixed w-full bg-transparent z-50 transition duration-300">
+  <div class="max-w-7xl mx-auto px-4 flex justify-between items-center h-16 relative">
+    <a href="#home" class="flex items-center space-x-3">
+      <img src="logo.jpeg" alt="School Logo" class="h-10 w-10 rounded-full">
+      <span class="school-name font-bold text-lg text-white">Vedic Techno School</span>
+    </a>
+    <div id="navLinksDesktop" class="hidden md:flex space-x-4">
+      <a href="#home" class="nav-link text-white font-semibold" data-i18n="home">Home</a>
+      <a href="#news" class="nav-link text-white font-semibold" data-i18n="news">News</a>
+      <a href="#about" class="nav-link text-white font-semibold" data-i18n="about">About</a>
+      <a href="#facilities" class="nav-link text-white font-semibold" data-i18n="facilities">Facilities</a>
+      <a href="#leadership" class="nav-link text-white font-semibold" data-i18n="leadership">From the Director & Principal</a>
+      <a href="#gallery" class="nav-link text-white font-semibold" data-i18n="gallery">Gallery</a>
+      <a href="#reviews" class="nav-link text-white font-semibold" data-i18n="reviews">Reviews</a>
+      <a href="#contact" class="nav-link text-white font-semibold" data-i18n="contact">Contact Us</a>
+      <a href="login.html" class="nav-link text-white font-semibold" data-i18n="login">Login</a>
+      <a href="#" id="logoutDesk" class="nav-link text-white font-semibold member-only" data-i18n="logout">Log out</a>
+      <span class="langHolder"></span>
+    </div>
+    <div class="md:hidden z-50">
+      <button id="menuBtn" class="text-white focus:outline-none relative flex flex-col justify-between items-center" style="width:24px; height:24px;">
+        <span class="bar block w-full h-1 bg-white rounded transition-all duration-300"></span>
+        <span class="bar block w-full h-1 bg-white rounded transition-all duration-300"></span>
+        <span class="bar block w-full h-1 bg-white rounded transition-all duration-300"></span>
+      </button>
+    </div>
+  </div>
+  <div id="navLinksMobile" class="flex-col md:hidden bg-indigo-900 w-full text-center">
+    <a href="#home" data-i18n="home">Home</a>
+    <a href="#news" data-i18n="news">News</a>
+    <a href="#about" data-i18n="about">About</a>
+    <a href="#facilities" data-i18n="facilities">Facilities</a>
+    <a href="#leadership" data-i18n="leadership">From the Director & Principal</a>
+    <a href="#gallery" data-i18n="gallery">Gallery</a>
+    <a href="#reviews" data-i18n="reviews">Reviews</a>
+    <a href="#contact" data-i18n="contact">Contact Us</a>
+    <a href="login.html" data-i18n="login">Login</a>
+    <a href="#" id="logoutMob" class="member-only" data-i18n="logout">Log out</a>
+    <span class="langHolder"></span>
+  </div>
+</nav>
+
+<!-- Hero Section -->
+<div id="memberHome" class="member-only">
+  <div class="wrap">
+    <div class="mbar"><button class="av" id="avatar" aria-label="Change my photo" title="Tap to change photo"></button><div class="mwho"><b id="hello">Welcome</b><small id="who"></small></div><button class="bell" id="pushBtn" hidden aria-label="Notifications"></button></div>
+    <div class="tabs" id="tabs"></div><div id="main"></div>
+  </div>
+</div>
+
+<section id="home" class="relative flex items-center justify-center text-center text-white" style="min-height:100vh">
+  <div class="absolute inset-0">
+    <img src="school.jpeg" alt="Vedic Techno School Building" class="w-full h-full object-cover">
+    <div class="absolute inset-0 hero-overlay"></div>
+  </div>
+  <div class="relative z-10 max-w-4xl px-4 hero-body">
+    <img src="logo.jpeg" alt="Vedic Techno School Logo" class="hero-logo mx-auto rounded-full">
+    <h1 class="hero-title">Vedic Techno School</h1>
+    <div class="typing-container mb-4"><span class="typing-text" id="typingText"></span></div>
+    <p class="hero-sub" data-i18n="hero_sub">Play Group to Class 10 (CBSE) · Smart learning · Dance, Music, Yoga, Taekwondo · Hostel and day boarding</p>
+    <div class="hero-cta"><a href="admission.html" class="cta primary" data-i18n="cta_apply">Apply for admission</a><a href="login.html" class="cta ghost" data-i18n="cta_parent">Parent login</a></div>
+  </div>
+  <div class="hero-stats"><div><b>CBSE</b>Play Group to Class 10</div><div><b>Smart</b>interactive classrooms</div><div><b>Hostel</b>and day boarding</div><div><b>2027-28</b>admissions open</div></div>
+</section>
+
+<section id="admissions" class="py-16">
+  <div class="max-w-6xl mx-auto px-4 grid md:grid-cols-2 gap-10 items-center">
+    <div>
+      <h2 class="text-4xl font-bold mb-4" data-i18n="adm_title">Admissions open for 2027-28</h2>
+      <p class="mb-6 sec-sub" data-i18n="adm_sub">Play Group to Class 10, CBSE pattern. Apply online in a few minutes.</p>
+      <a href="admission.html" class="cta primary" data-i18n="adm_apply">Apply online</a><a href="#contact" class="cta outline" data-i18n="adm_talk">Talk to the school</a>
+      <p class="mt-4"><a href="admission.html#track" class="underline" data-i18n="adm_track">Already applied? Track your application</a></p>
+    </div>
+    <ol class="steps">
+      <li class="bg-white"><div><b data-i18n="s1">Apply online</b><span data-i18n="s1d">Fill in the short form for your child.</span></div></li>
+      <li class="bg-white"><div><b data-i18n="s2">The school contacts you</b><span data-i18n="s2d">The school office answers your questions and arranges a visit.</span></div></li>
+      <li class="bg-white"><div><b data-i18n="s3">Visit the school</b><span data-i18n="s3d">Meet the teachers and see the classrooms.</span></div></li>
+      <li class="bg-white"><div><b data-i18n="s4">Confirm the seat</b><span data-i18n="s4d">Complete the formalities and join the new session.</span></div></li>
+    </ol>
+  </div>
+</section>
+
+
+
+<!-- News / Announcements Section -->
+<section id="news" class="py-16 text-center fade-in">
+  <div class="max-w-7xl mx-auto px-4">
+    <h2 class="text-4xl font-bold mb-10 text-indigo-900">News & Announcements</h2>
+    <div id="liveNotices" class="max-w-3xl mx-auto mb-10 text-left"></div>
+    <div id="memberNews" class="member-only text-left max-w-6xl mx-auto">
+      <div class="mn-main"><div id="annBox" data-sec="notices"></div><h3 class="mn-h" data-i18n="upcoming">Upcoming events</h3><div id="evBoxM" data-sec="events"></div></div>
+      <aside class="mn-side"><h3 class="mn-h" style="margin-top:0" data-i18n="toppers">Toppers</h3><div id="topBoxM" data-sec="toppers"></div></aside>
+    </div>
+    <div id="newsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div class="news-card bg-white p-6 rounded-2xl shadow-md border border-gray-100">
+        <span class="text-sm text-pink-600 font-semibold">June 10, 2026</span>
+        <h3 class="text-xl font-bold mt-2 mb-2 text-gray-800">Annual Sports Day 2026</h3>
+        <p class="text-gray-600">A grand celebration of athletic talent with inter‑house competitions and prizes.</p>
+      </div>
+      <div class="news-card bg-white p-6 rounded-2xl shadow-md border border-gray-100">
+        <span class="text-sm text-blue-600 font-semibold">May 25, 2026</span>
+        <h3 class="text-xl font-bold mt-2 mb-2 text-gray-800">Science Exhibition</h3>
+        <p class="text-gray-600">Students showcased innovative working models; winners awarded by the Director.</p>
+      </div>
+      <div class="news-card bg-white p-6 rounded-2xl shadow-md border border-gray-100">
+        <span class="text-sm text-green-600 font-semibold">April 15, 2026</span>
+        <h3 class="text-xl font-bold mt-2 mb-2 text-gray-800">Admissions Open 2027-28</h3>
+        <p class="text-gray-600">Limited seats available for Nursery to Class 10. Apply early to secure admission.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- About Section -->
+<section id="updates" class="py-16" hidden>
+  <div class="max-w-6xl mx-auto px-4 grid md:grid-cols-2 gap-8">
+    <div id="evBox" hidden><h2 class="text-3xl font-bold mb-4">Upcoming events</h2><div id="evList"></div></div>
+    <div id="topBox" hidden><h2 class="text-3xl font-bold mb-4">Toppers wall</h2><div id="topList"></div></div>
+  </div>
+</section>
+
+<section id="about" class="py-16 bg-gradient-to-r from-purple-100 to-pink-100 text-center fade-in">
+  <h2 class="text-4xl font-bold mb-6 text-indigo-900 fade-in">About Us</h2>
+  <p class="max-w-3xl mx-auto text-lg text-gray-700 fade-in" data-i18n="about_p" data-html>
+    Vedic Techno School is a premier institution providing education from <b>Pre-Nursery to Class 10</b>
+    under the CBSE pattern. With a focus on <b>holistic learning</b>, we combine modern technology
+    with traditional values, ensuring the all-round development of every student.
+  </p>
+</section>
+
+<!-- Facilities Section -->
+<section id="facilities" class="py-16 text-center bg-white fade-in">
+  <h2 class="text-4xl font-bold mb-6 text-indigo-900 fade-in">Our Facilities</h2>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto px-4">
+    <div class="bg-gradient-to-br from-indigo-100 to-blue-50 p-6 rounded-2xl shadow-lg fade-in">
+      <h3 class="font-semibold text-xl mb-2 text-indigo-800">Smart Classrooms</h3>
+      <p class="text-gray-700">Digital learning with interactive smart boards and audio-visual support.</p>
+    </div>
+    <div class="bg-gradient-to-br from-pink-100 to-red-50 p-6 rounded-2xl shadow-lg fade-in">
+      <h3 class="font-semibold text-xl mb-2 text-pink-800">Hostel with AC Rooms</h3>
+      <p class="text-gray-700">Comfortable and modern hostel facilities with air-conditioned rooms.</p>
+    </div>
+    <div class="bg-gradient-to-br from-green-100 to-teal-50 p-6 rounded-2xl shadow-lg fade-in">
+      <h3 class="font-semibold text-xl mb-2 text-green-800">Sports & Activities</h3>
+      <p class="text-gray-700">Yoga, Taekwondo, Music, Dance, Art & Craft for overall student growth.</p>
+    </div>
+    <div class="bg-gradient-to-br from-yellow-100 to-orange-50 p-6 rounded-2xl shadow-lg fade-in md:col-span-3">
+      <h3 class="font-semibold text-xl mb-2 text-yellow-800">Practical Lab Based Learning</h3>
+      <p class="text-gray-700">Hands-on experiments in Science, Computer, and Mathematics labs to strengthen practical knowledge and innovation starting from Nursery to Class 10.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Leadership Section -->
+<section id="leadership" class="py-16 bg-gradient-to-r from-indigo-100 to-purple-100 fade-in">
+  <div class="max-w-7xl mx-auto px-4">
+    <h2 class="text-4xl font-bold mb-12 text-center text-indigo-900 fade-in">From the Director & Principal</h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
+      <div class="bg-gradient-to-br from-blue-50 to-green-50 p-8 rounded-2xl shadow-lg text-center fade-in">
+        <img src="dir.jpeg" alt="Director of Vedic Techno School" class="w-32 h-32 rounded-full mx-auto mb-4 object-cover shadow-md border-4 border-white">
+        <h3 class="text-2xl font-bold text-green-900 mb-2">Director's Message</h3>
+        <h4 class="text-xl text-gray-700 font-semibold mb-4">Mr. Sudhir Shant Panda</h4>
+        <p class="text-gray-600 italic text-left whitespace-pre-line">
+Dear Sir/Madam,
+"The purpose of education is to educate the Students and also to inculcate humanitarian values, wisdom, compassion, courage and reliability in students. Vedic Techno School started its odyssey in 2010 and has come a long way. We aim to impact quality education which shall mould the young minds and transform students into good citizens of the country".
+
+Best wishes to the present and new students for their better future.
+
+With Regards
+Shri Sudhir Shant Panda
+        </p>
+      </div>
+      <div class="bg-gradient-to-br from-indigo-50 to-purple-50 p-8 rounded-2xl shadow-lg text-center fade-in">
+        <img src="pri.jpeg" alt="Principal of Vedic Techno School" class="w-32 h-32 rounded-full mx-auto mb-4 object-cover shadow-md border-4 border-white">
+        <h3 class="text-2xl font-bold text-indigo-900 mb-2">Principal's Desk</h3>
+        <h4 class="text-xl text-gray-700 font-semibold mb-4">Mrs. Subhashree Panda</h4>
+        <p class="text-gray-600 italic text-left whitespace-pre-line">
+Dear Sir/Madam,  
+The idea of sowing "Vedic Techno School" seed in the year 2010 have quickly grown into strong saplings. The school has marched forward to spread the light of education and pave the path of excellence for every student. It is heartening to see the achievements of the students and the school's progress throughout the year in various activities. Our dedicated teachers and staff reinforce the same values that the parents hold dear to help students reach their full potential. We are glad to continue new technology based, play way method & digital learning system through our Co-partners Kreedo, Cordova and Mittsure.  
+
+Best wishes to every student and their parents for their better future with the new technology.  
+
+With Regards  
+Smt. Subhashree Panda
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Gallery Section -->
+<section id="gallery" class="py-16 bg-gradient-to-r from-blue-50 to-indigo-50 text-center fade-in">
+  <h2 class="text-4xl font-bold mb-6 text-indigo-900 fade-in">Gallery</h2>
+  <div class="gallery-container relative max-w-4xl mx-auto rounded-xl overflow-hidden shadow-lg fade-in" id="galleryContainer">
+    <div class="gallery-slide active"><img src="img1.jpeg" loading="lazy" alt="School Image 1" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img2.jpeg" loading="lazy" alt="School Image 2" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img3.jpeg" loading="lazy" alt="School Image 3" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img4.jpeg" loading="lazy" alt="School Image 4" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img5.jpeg" loading="lazy" alt="School Image 5" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img6.jpeg" loading="lazy" alt="School Image 6" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img7.jpeg" loading="lazy" alt="School Image 7" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img8.jpeg" loading="lazy" alt="School Image 8" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img9.jpeg" loading="lazy" alt="School Image 9" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img10.jpeg" loading="lazy" alt="School Image 10" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img11.jpeg" loading="lazy" alt="School Image 11" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img12.jpeg" loading="lazy" alt="School Image 12" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img13.jpeg" loading="lazy" alt="School Image 13" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img14.jpeg" loading="lazy" alt="School Image 14" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img15.jpeg" loading="lazy" alt="School Image 15" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img16.jpeg" loading="lazy" alt="School Image 16" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img17.jpeg" loading="lazy" alt="School Image 17" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img18.jpeg" loading="lazy" alt="School Image 18" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img19.jpeg" loading="lazy" alt="School Image 19" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img20.jpeg" loading="lazy" alt="School Image 20" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img21.jpeg" loading="lazy" alt="School Image 21" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img22.jpeg" loading="lazy" alt="School Image 22" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img23.jpeg" loading="lazy" alt="School Image 23" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img24.jpeg" loading="lazy" alt="School Image 24" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img25.jpeg" loading="lazy" alt="School Image 25" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img26.jpeg" loading="lazy" alt="School Image 26" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img27.jpeg" loading="lazy" alt="School Image 27" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img28.jpeg" loading="lazy" alt="School Image 28" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img29.jpeg" loading="lazy" alt="School Image 29" class="w-full rounded-xl"></div>
+    <div class="gallery-slide"><img src="img30.jpeg" loading="lazy" alt="School Image 30" class="w-full rounded-xl"></div>
+    <a class="prev">❮</a>
+    <a class="next">❯</a>
+  </div>
+  <div class="dots-container">
+    <span class="dot active"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+    <span class="dot"></span>
+  </div>
+</section>
+
+<!-- Reviews Section -->
+<section id="reviews" class="py-16 bg-gradient-to-r from-yellow-50 to-orange-50 text-center fade-in">
+  <h2 class="text-4xl font-bold mb-6 text-indigo-900">Reviews & Ratings</h2>
+  <div class="max-w-2xl mx-auto bg-white p-8 rounded-2xl shadow-lg mb-12">
+    <h3 class="text-2xl font-semibold mb-4 text-indigo-900">Leave a Review</h3>
+    <form id="reviewForm" class="space-y-4">
+      <input type="text" id="reviewerName" placeholder="Your Name" class="w-full border p-3 rounded-lg" required>
+      <select id="reviewRating" class="w-full border p-3 rounded-lg" required>
+        <option value="">Select Rating ⭐</option>
+        <option value="5">⭐⭐⭐⭐⭐ (Excellent)</option>
+        <option value="4">⭐⭐⭐⭐ (Very Good)</option>
+        <option value="3">⭐⭐⭐ (Good)</option>
+        <option value="2">⭐⭐ (Fair)</option>
+        <option value="1">⭐ (Poor)</option>
+      </select>
+      <div id="revHelper" class="rev-helper" hidden>
+        <p class="rev-q" id="revQ">What did you like most?</p>
+        <div id="revChips" class="rev-chips"></div>
+        <p class="rev-note">We write a review for you from your choices, and it is different every time. Change any words you like, or <button type="button" id="revShuffle" class="rev-link">write it differently</button>.</p>
+      </div>
+      <textarea id="reviewText" placeholder="Your Review (max 300 characters)" class="w-full border p-3 rounded-lg" rows="4" required maxlength="300"></textarea>
+      <div id="charCount" class="text-right text-sm text-gray-500 mt-1">0 / 300 characters</div>
+      <button type="submit" class="bg-indigo-500 text-white px-6 py-3 rounded-full font-semibold hover:bg-indigo-400 transition">Submit Review</button>
+      <div id="reviewSuccessMsg" class="hidden bg-green-100 text-green-800 p-3 rounded-lg review-success-msg mt-3">✅ Thank you for your review! It will appear shortly.</div>
+    </form>
+  </div>
+  <div class="relative max-w-3xl mx-auto p-4 text-left" id="reviewsSliderContainer">
+    <div id="reviewsList" class="relative overflow-hidden"></div>
+    <a class="review-prev">❮</a>
+    <a class="review-next">❯</a>
+  </div>
+  <div class="review-dots text-center mt-4"></div>
+</section>
+
+<!-- Contact Section -->
+<section id="contact" class="py-16 bg-gradient-to-r from-blue-100 to-indigo-100 text-center fade-in">
+    <div class="max-w-2xl mx-auto bg-white p-8 rounded-2xl shadow-lg mb-12 fade-in">
+        <h3 class="text-2xl font-semibold mb-6 text-indigo-900">Enquiry Form</h3>
+        <form id="enquiryForm" action="https://formspree.io/f/movlolwa" method="POST" class="space-y-4" novalidate>
+            <input type="text" name="name" placeholder="Your Name" class="w-full border p-3 rounded-lg" required>
+            <input type="email" name="email" placeholder="Your Email" class="w-full border p-3 rounded-lg" required>
+            <input type="text" name="phone" placeholder="Your Phone" class="w-full border p-3 rounded-lg" required>
+            <div class="flex flex-col md:flex-row md:gap-4">
+                <select name="class" class="border p-2 rounded-lg md:flex-1" required>
+                    <option value="" disabled selected>Select Class</option>
+                    <option>Pre-Nursery (+2 Yrs.)</option>
+                    <option>Nursery (+3 Yrs.)</option>
+                    <option>LKG</option>
+                    <option>UKG</option>
+                    <option>Class 1</option>
+                    <option>Class 2</option>
+                    <option>Class 3</option>
+                    <option>Class 4</option>
+                    <option>Class 5</option>
+                    <option>Class 6</option>
+                    <option>Class 7</option>
+                    <option>Class 8</option>
+                    <option>Class 9</option>
+                    <option>Class 10</option>
+                </select>
+                <div class="border p-2 rounded-lg md:flex-1 flex items-center mt-4 md:mt-0">
+                    <span class="font-semibold mr-6">Hostel</span>
+                    <label class="flex items-center gap-2 cursor-pointer mr-4">
+                        <input type="radio" name="hostel" value="Yes" required>
+                        <span> Yes</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="radio" name="hostel" value="No" required>
+                        <span> No</span>
+                    </label>
+                </div>
+            </div>
+            <textarea name="message" placeholder="Your Message" class="w-full border p-3 rounded-lg" rows="4" required></textarea>
+            <button type="submit" id="enquirySubmitBtn" class="bg-indigo-500 text-white px-6 py-3 rounded-full font-semibold hover:bg-indigo-400 transition">Submit</button>
+            <div id="enquiryStatus" class="mt-3 text-center" style="display:none;"></div>
+        </form>
+    </div>
+    <h2 class="text-4xl font-bold mb-6 text-indigo-900 fade-in">Contact Us</h2>
+    <p class="mb-2 fade-in">📍 Block Chhak, Pipili, Puri, Odisha – 752104</p>
+    <p class="mb-2 fade-in">📞 Phone: +91 9861180727</p>
+    <p class="mb-4 fade-in">✉️ Email: <a href="mailto:vedictechnoschool@gmail.com" class="text-blue-600 underline">vedictechnoschool@gmail.com</a></p>
+    <a href="https://maps.app.goo.gl/hGbqLsFnC3S2FfYLA" target="_blank" class="text-blue-600 underline fade-in">View on Google Maps</a>
+    <div class="social-links fade-in">
+        <a href="https://www.facebook.com/share/19yN3LsXX1/" target="_blank" class="flex items-center space-x-2">
+            <img src="https://cdn-icons-png.flaticon.com/512/124/124010.png" alt="Facebook" class="h-8 w-8">
+            <span>@vedictechnoschool</span>
+        </a>
+        <a href="https://www.instagram.com/vedictechnoschool" target="_blank" class="flex items-center space-x-2">
+            <img src="https://cdn-icons-png.flaticon.com/512/1384/1384063.png" alt="Instagram" class="h-8 w-8">
+            <span>@vedictechnoschool</span>
+        </a>
+        <a href="http://www.youtube.com/@VedicTechnoSchool" target="_blank" class="flex items-center space-x-2">
+            <img src="https://cdn-icons-png.flaticon.com/512/1384/1384060.png" alt="YouTube" class="h-8 w-8">
+            <span>@VedicTechnoSchool</span>
+        </a>
+    </div>
+</section>
+
+<section id="thankyou" class="py-16">
+    <div class="max-w-2xl mx-auto bg-white p-10 rounded-3xl shadow-2xl text-center">
+        <h2 class="text-4xl font-bold text-green-700 mb-4">Thank You! 🎉</h2>
+        <p class="text-lg text-gray-700 mb-6">Your enquiry has been received. We will get back to you within 24 hours.</p>
+        <a href="#home" class="inline-block bg-indigo-600 text-white px-8 py-3 rounded-full font-semibold hover:bg-indigo-500 transition">Back to Home</a>
+    </div>
+</section>
+
+<footer class="site-foot text-white py-10 px-4">
+  <div class="max-w-6xl mx-auto grid md:grid-cols-3 gap-8 text-left">
+    <div><h3>Vedic Techno School</h3><p>CBSE English Medium School<br>Pipili, Puri, Odisha 752104</p></div>
+    <div><h3>Contact</h3><p><a href="tel:+919861180727">+91 98611 80727</a><br><a href="mailto:vedictechnoschool@gmail.com">vedictechnoschool@gmail.com</a></p></div>
+    <div class="qlinks"><h3>Quick links</h3><p><a href="login.html">Parent / Student login</a><br><a href="admission.html">Apply online</a><br><a href="#contact">Admission enquiry</a><br><a href="#gallery">Gallery</a></p></div>
+  </div>
+  <p class="text-center mt-8 opacity-80">© 2026 Vedic Techno School. All Rights Reserved.</p>
+</footer>
+
+<div class="floating-btn">
+  <a href="https://wa.me/919861180727" target="_blank">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/6/6b/WhatsApp.svg" alt="WhatsApp Chat">
+  </a>
+</div>
+<div class="back-to-top" id="backToTopBtn" onclick="scrollToTop()">
+  <img src="https://cdn-icons-png.flaticon.com/512/130/130906.png" alt="Back to Top">
+</div>
+
+<script>
+  // ========== TYPING EFFECT ==========
+  const typingElement = document.getElementById('typingText');
+  const phrases = ['Quality Education', 'CBSE Pattern', 'Modern Facilities', 'Holistic Development', 'Admissions Open'];
+  let phraseIndex = 0;
+  let charIndex = 0;
+  let isDeleting = false;
+  function typeEffect() {
+    const currentPhrase = (window.typingPhrases?typingPhrases(phrases):phrases)[phraseIndex % phrases.length];
+    if (isDeleting) {
+      typingElement.textContent = currentPhrase.substring(0, charIndex - 1);
+      charIndex--;
+    } else {
+      typingElement.textContent = currentPhrase.substring(0, charIndex + 1);
+      charIndex++;
+    }
+    if (!isDeleting && charIndex === currentPhrase.length) {
+      isDeleting = true;
+      setTimeout(typeEffect, 1500);
+      return;
+    } else if (isDeleting && charIndex === 0) {
+      isDeleting = false;
+      phraseIndex = (phraseIndex + 1) % phrases.length;
+      setTimeout(typeEffect, 300);
+      return;
+    }
+    const speed = isDeleting ? 40 : 100;
+    setTimeout(typeEffect, speed);
+  }
+  typeEffect();
+
+  // ========== CHARACTER COUNTER ==========
+  const reviewTextarea = document.getElementById('reviewText');
+  const charCountDisplay = document.getElementById('charCount');
+  reviewTextarea.addEventListener('input', () => {
+    const len = reviewTextarea.value.length;
+    charCountDisplay.textContent = len + ' / 300 characters';
+  });
+
+  const navbar = document.getElementById("navbar");
+  const menuBtn = document.getElementById("menuBtn");
+  const navLinksMobile = document.getElementById("navLinksMobile");
+  const admissionBanner = document.getElementById("admissionBanner");
+  const body = document.body;
+
+  function closeBanner() {
+    admissionBanner.classList.add('hidden');
+    sessionStorage.setItem('bannerClosed', 'true');
+    updateNavbarPosition();
+  }
+  if (sessionStorage.getItem('bannerClosed') === 'true') {
+    admissionBanner.classList.add('hidden');
+  }
+
+  function updateNavbarPosition() {
+    const bannerHeight = admissionBanner.classList.contains('hidden') ? 0 : admissionBanner.offsetHeight;
+    navbar.style.top = bannerHeight + 'px';
+    document.body.style.paddingTop = bannerHeight + 'px';
+    document.documentElement.style.scrollPaddingTop = (bannerHeight + navbar.offsetHeight) + 'px';
+  }
+
+  window.addEventListener('load', updateNavbarPosition);
+  window.addEventListener('resize', updateNavbarPosition);
+
+  window.addEventListener("scroll", () => {
+    if(window.scrollY > 50 || document.documentElement.classList.contains("member")){
+      navbar.classList.add("scrolled");
+      menuBtn.querySelectorAll('.bar').forEach(bar => bar.classList.add('bg-[#1e1b4b]'));
+    } else{
+      navbar.classList.remove("scrolled");
+      menuBtn.querySelectorAll('.bar').forEach(bar => bar.classList.remove('bg-[#1e1b4b]'));
+    }
+  });
+
+  menuBtn.addEventListener("click", () => {
+    navLinksMobile.classList.toggle("open");
+    menuBtn.classList.toggle("open");
+  });
+
+  navLinksMobile.querySelectorAll("a").forEach(link => {
+    link.addEventListener("click", () => {
+      navLinksMobile.classList.remove("open");
+      menuBtn.classList.remove("open");
+    });
+  });
+
+  document.addEventListener('click', function(event) {
+    const isClickInsideMenu = navLinksMobile.contains(event.target);
+    const isClickOnMenuBtn = menuBtn.contains(event.target);
+    if (!isClickInsideMenu && !isClickOnMenuBtn && navLinksMobile.classList.contains('open')) {
+      navLinksMobile.classList.remove('open');
+      menuBtn.classList.remove('open');
+    }
+  });
+
+  // Active nav spy
+  const sections = document.querySelectorAll('section[id]');
+  const navLinksAll = document.querySelectorAll('.nav-link');
+  window.addEventListener('scroll', () => {
+    let current = '';
+    sections.forEach(section => {
+      const sectionTop = section.offsetTop - (navbar.offsetHeight + (admissionBanner.classList.contains('hidden') ? 0 : admissionBanner.offsetHeight) + 20);
+      if (window.pageYOffset >= sectionTop) {
+        current = section.getAttribute('id');
+      }
+    });
+    navLinksAll.forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href') === '#' + current) link.classList.add('active');
+    });
+    document.querySelectorAll('#navLinksMobile a').forEach(link => {
+      link.classList.remove('active');
+      if (link.getAttribute('href') === '#' + current) link.classList.add('active');
+    });
+  });
+
+  const backToTopBtn = document.getElementById('backToTopBtn');
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 100) backToTopBtn.classList.add('show');
+    else backToTopBtn.classList.remove('show');
+  });
+  function scrollToTop(){ window.scrollTo({top:0, behavior:'smooth'}); }
+
+  // ========== GALLERY SLIDER (swipe + hold) ==========
+  let slideIndex = 0;
+  const gallerySlides = document.getElementsByClassName("gallery-slide");
+  const galleryDots = document.querySelector(".dots-container").getElementsByClassName("dot");
+  const prev = document.querySelector(".prev");
+  const next = document.querySelector(".next");
+  const galleryContainer = document.getElementById('galleryContainer');
+  let galleryInterval;
+
+  function showSlides(n) {
+    if (n >= gallerySlides.length) slideIndex = 0;
+    if (n < 0) slideIndex = gallerySlides.length - 1;
+    for (let i = 0; i < gallerySlides.length; i++) gallerySlides[i].classList.remove("active");
+    gallerySlides[slideIndex].classList.add("active");
+    const dotIndex = Math.floor(slideIndex / 3);
+    for (let i = 0; i < galleryDots.length; i++) galleryDots[i].classList.remove("active");
+    if (galleryDots[dotIndex]) galleryDots[dotIndex].classList.add("active");
+  }
+
+  function startGalleryAuto() {
+    stopGalleryAuto();
+    galleryInterval = setInterval(() => { slideIndex++; showSlides(slideIndex); }, 3000);
+  }
+  function stopGalleryAuto() { if (galleryInterval) clearInterval(galleryInterval); }
+
+  prev.addEventListener("click", () => { slideIndex--; showSlides(slideIndex); });
+  next.addEventListener("click", () => { slideIndex++; showSlides(slideIndex); });
+  for (let i = 0; i < galleryDots.length; i++) {
+    galleryDots[i].addEventListener("click", () => { slideIndex = i*5; showSlides(slideIndex); });
+  }
+
+  // Combined swipe + hold: single pair of touch listeners
+  let galleryStartX = 0;
+  galleryContainer.addEventListener('touchstart', (e) => {
+    galleryStartX = e.touches[0].clientX;
+    stopGalleryAuto(); // hold to pause
+  }, {passive: true});
+
+  galleryContainer.addEventListener('touchend', (e) => {
+    const endX = e.changedTouches[0].clientX;
+    const diff = galleryStartX - endX;
+    if (Math.abs(diff) > 50) {
+      // swipe detected
+      if (diff > 0) slideIndex++;
+      else slideIndex--;
+      showSlides(slideIndex);
+    }
+    // always restart auto after a short delay (unless mouse is still hovering)
+    setTimeout(() => {
+      if (!galleryContainer.matches(':hover')) startGalleryAuto();
+    }, 2000);
+  });
+
+  // Mouse hover pause (desktop)
+  galleryContainer.addEventListener('mouseenter', stopGalleryAuto);
+  galleryContainer.addEventListener('mouseleave', startGalleryAuto);
+
+  startGalleryAuto();
+  showSlides(slideIndex);
+
+  // ========== REVIEW SLIDER (swipe + hold) ==========
+  let reviewIndex = 0;
+  let reviewSlides = [];
+  let reviewDots = [];
+  let reviewAutoSlideInterval;
+  const reviewContainer = document.getElementById("reviewsList");
+  const reviewDotsContainer = document.querySelector(".review-dots");
+  const prevReview = document.querySelector(".review-prev");
+  const nextReview = document.querySelector(".review-next");
+  const reviewsSliderContainer = document.getElementById('reviewsSliderContainer');
+
+  function showReviewSlide(n) {
+    if (!reviewSlides.length) return;
+    if (n >= reviewSlides.length) reviewIndex = 0;
+    if (n < 0) reviewIndex = reviewSlides.length - 1;
+    reviewSlides.forEach(s => s.classList.remove("active"));
+    reviewDots.forEach(d => d.classList.remove("active"));
+    reviewSlides[reviewIndex].classList.add("active");
+    reviewDots[reviewIndex].classList.add("active");
+  }
+
+  function startReviewAuto() {
+    stopReviewAuto();
+    reviewAutoSlideInterval = setInterval(() => { reviewIndex++; showReviewSlide(reviewIndex); }, 7000);
+  }
+  function stopReviewAuto() { if (reviewAutoSlideInterval) clearInterval(reviewAutoSlideInterval); }
+
+  window.renderReviews = function(data) {
+    reviewContainer.innerHTML = "";
+    reviewDotsContainer.innerHTML = "";
+    stopReviewAuto();
+    reviewSlides = [];
+    reviewDots = [];
+    if (data.length === 0) {
+        reviewContainer.innerHTML = `<p class="text-gray-500 text-center py-8">Be the first to leave a review!</p>`;
+        prevReview.style.display = 'none';
+        nextReview.style.display = 'none';
+        return;
+    }
+    prevReview.style.display = 'block';
+    nextReview.style.display = 'block';
+    data.forEach((r, i) => {
+      const slide = document.createElement("div");
+      slide.className = "review-slide bg-white p-6 rounded-lg shadow-md relative";
+      const createdAt = r.createdAt ? r.createdAt.toDate() : new Date();
+      const timestampStr = createdAt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      slide.innerHTML = `
+        <div class="flex items-center">
+            <p class="font-semibold text-indigo-900 text-lg">${r.name}</p>
+            <div class="ml-3 stars text-yellow-500" role="img" aria-label="${r.rating} out of 5 stars">
+                ${"★".repeat(r.rating)}<span class="text-gray-300">${"☆".repeat(5 - r.rating)}</span>
+            </div>
+        </div>
+        <p class="text-gray-700 mt-3 text-left italic">"${r.review}"</p>
+        <p class="text-gray-400 text-sm absolute bottom-2 right-3">${timestampStr}</p>
+      `;
+      reviewContainer.appendChild(slide);
+      reviewSlides.push(slide);
+      const dot = document.createElement("span");
+      dot.className = "dot";
+      dot.addEventListener("click", () => { reviewIndex = i; showReviewSlide(reviewIndex); });
+      reviewDotsContainer.appendChild(dot);
+      reviewDots.push(dot);
+    });
+    reviewIndex = 0;
+    showReviewSlide(reviewIndex);
+    startReviewAuto();
+  }
+
+  prevReview.addEventListener("click", () => { reviewIndex--; showReviewSlide(reviewIndex); });
+  nextReview.addEventListener("click", () => { reviewIndex++; showReviewSlide(reviewIndex); });
+
+  // Combined swipe + hold for reviews
+  let reviewStartX = 0;
+  reviewContainer.addEventListener('touchstart', (e) => {
+    reviewStartX = e.touches[0].clientX;
+    stopReviewAuto();
+  }, {passive: true});
+
+  reviewContainer.addEventListener('touchend', (e) => {
+    const endX = e.changedTouches[0].clientX;
+    const diff = reviewStartX - endX;
+    if (Math.abs(diff) > 50) {
+      if (diff > 0) reviewIndex++;
+      else reviewIndex--;
+      showReviewSlide(reviewIndex);
+    }
+    setTimeout(() => {
+      if (!reviewsSliderContainer.matches(':hover')) startReviewAuto();
+    }, 2000);
+  });
+
+  // Mouse hover pause
+  reviewsSliderContainer.addEventListener('mouseenter', stopReviewAuto);
+  reviewsSliderContainer.addEventListener('mouseleave', startReviewAuto);
+
+  // ========== ENQUIRY FORM ==========
+  const enquiryForm = document.getElementById('enquiryForm');
+  const enquiryStatus = document.getElementById('enquiryStatus');
+  const enquirySubmitBtn = document.getElementById('enquirySubmitBtn');
+  enquiryForm.addEventListener('submit', function(e) {
+    e.preventDefault();
+    const classSelect = enquiryForm.querySelector('select[name="class"]');
+    if (classSelect.value === '') {
+      classSelect.classList.add('border-red-500');
+      return;
+    } else {
+      classSelect.classList.remove('border-red-500');
+    }
+    const formData = new FormData(enquiryForm);
+    const originalBtnText = enquirySubmitBtn.innerHTML;
+    enquirySubmitBtn.disabled = true;
+    enquirySubmitBtn.innerHTML = 'Sending...';
+    fetch(enquiryForm.action, {
+        method: 'POST',
+        body: formData,
+        headers: { 'Accept': 'application/json' }
+    }).then(response => {
+        if (response.ok) {
+            enquiryStatus.style.display = 'block';
+            enquiryStatus.innerHTML = "Thank you for your enquiry! We will get back to you soon.";
+            enquiryStatus.className = "mt-3 p-3 rounded-lg bg-green-100 text-green-800";
+            enquiryForm.reset();
+            setTimeout(() => { enquiryStatus.style.display = 'none'; }, 5000);
+        } else {
+            response.json().then(data => {
+                if (Object.hasOwn(data, 'errors')) {
+                    enquiryStatus.innerHTML = data["errors"].map(error => error["message"]).join(", ");
+                } else {
+                    enquiryStatus.innerHTML = "Oops! There was a problem submitting your form.";
+                }
+                enquiryStatus.className = "mt-3 p-3 rounded-lg bg-red-100 text-red-800";
+            })
+        }
+    }).catch(error => {
+        enquiryStatus.innerHTML = "Oops! A network error occurred. Please try again.";
+        enquiryStatus.className = "mt-3 p-3 rounded-lg bg-red-100 text-red-800";
+    }).finally(() => {
+        enquirySubmitBtn.disabled = false;
+        enquirySubmitBtn.innerHTML = originalBtnText;
+    });
+  });
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>document.querySelectorAll(".langHolder").forEach(h=>h.innerHTML=langSwitcher());applyLang();</script>
+<script src="demo.js"></script><script src="supabase-client.js"></script>
+<script>
+(async()=>{try{
+  const d=x=>new Date(x).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+  const [n,e,t]=await Promise.all([
+    sb.from("notices").select("*").eq("audience","all").order("created_at",{ascending:false}).limit(5),
+    sb.from("events").select("*").order("event_date",{ascending:true}).limit(20),
+    sb.from("toppers").select("*").order("percentage",{ascending:false}).limit(5)]);
+  const today=new Date().toISOString().slice(0,10),ev=(e.data||[]).filter(x=>x.event_date>=today).slice(0,4),tp=t.data||[];
+  document.getElementById("liveNotices").innerHTML=(n.data||[]).map(x=>`<div class="bg-white p-5 mb-3"><span class="text-sm font-semibold" style="color:#8b5cf6">${d(x.created_at)}</span><h3 class="font-bold text-lg">${esc(x.title)}</h3><p>${esc(x.body)}</p></div>`).join("");
+  if(ev.length){evBox.hidden=false;evList.innerHTML=ev.map(x=>`<div class="bg-white p-4 mb-3 text-left"><b>${esc(x.title)}</b><br><small>${d(x.event_date)}</small><p>${esc(x.details)}</p></div>`).join("")}
+  if(tp.length){topBox.hidden=false;topList.innerHTML=tp.map(x=>`<div class="bg-white p-4 mb-3 text-left flex justify-between"><span><b>${esc(x.student_name)}</b><br><small>${esc(x.class_name)} · ${esc(x.exam)}</small></span><b>${x.percentage}%</b></div>`).join("")}
+  if(ev.length||tp.length)document.getElementById("updates").hidden=false;
+}catch(err){}})();
+</script>
+<div id="credAsk" hidden><div class="pa"><h2 id="credT">Login details</h2>
+  <label>Login ID<input id="credId" autocomplete="off"></label>
+  <label>New password (leave empty to keep the current one)<input id="credPw" autocomplete="off" placeholder="type one, or press Generate"></label>
+  <p style="margin-top:10px"><button class="btn small ghost" id="credGen" type="button">Generate a random password</button></p>
+  <div class="msg" id="credMsg"></div><div id="credOut"></div>
+  <p style="margin-top:14px"><button class="btn" id="credSave" type="button">Save</button> <button class="btn ghost" id="credClose" type="button">Close</button></p></div></div>
+<div id="pushAsk" hidden><div class="pa"><h2>Stay updated</h2><p>Get notified about school notices and events, and about any remark, complaint or message meant for you.</p><p style="margin-top:16px"><button class="btn" id="pushYes">Allow notifications</button> <button class="btn ghost" id="pushNo">Not now</button></p></div></div>
+<script src="printdocs.js"></script>
+<script src="portal.js"></script>
+<script>
+(async()=>{
+  const html=document.documentElement;if(!html.classList.contains("member"))return;
+  try{const{data:{session}}=await sb.auth.getSession();if(!session){html.classList.remove("member");return}}catch(e){}
+  if(!(await window.mountPortal())){html.classList.remove("member");window.dispatchEvent(new Event("scroll"));return}
+  document.querySelectorAll('a[href="#home"]').forEach(a=>a.setAttribute("href","#memberHome"));
+  ["logoutDesk","logoutMob"].forEach(id=>{const a=document.getElementById(id);if(a)a.onclick=async e=>{e.preventDefault();await sb.auth.signOut();try{localStorage.removeItem("vts-role")}catch(x){}location.reload()}});
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+  window.dispatchEvent(new Event("scroll"));
+})();
+</script>
+<script>
+/* Review helper: tap stars, tap what you liked, and the site writes a different review every time. */
+(function(){
+ const sel=document.getElementById("reviewRating"),ta=document.getElementById("reviewText"),box=document.getElementById("revHelper"),chips=document.getElementById("revChips"),qn=document.getElementById("revQ"),sh=document.getElementById("revShuffle"),form=document.getElementById("reviewForm");
+ if(!sel||!ta||!box)return;
+ const pick=a=>a[Math.floor(Math.random()*a.length)],shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a},cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+ const TOPICS=[["teachers","Teachers"],["studies","Studies"],["safety","Safe & caring campus"],["activities","Dance, music & yoga"],["smart","Smart classes"],["computer","Computer lab"],["hostel","Hostel"],["discipline","Discipline"],["talk","Communication with parents"]];
+ const P={
+  teachers:{pos:["the caring and dedicated teachers","teachers who give every child personal attention","the supportive, experienced teaching staff","how patient and approachable the teachers are","teachers who genuinely care about each child"],neg:["the quality of teaching","the attention each child receives","the way weaker students are supported"]},
+  studies:{pos:["the strong focus on studies","the clear, well-planned way lessons are taught","how well concepts are explained so children truly understand","the good balance between studies and fun","the steady progress our child is making"],neg:["the standard of teaching in studies","the pace of the syllabus","the academic follow-up with students"]},
+  safety:{pos:["the safe and caring campus","the secure, friendly environment","how well the children are looked after","the well-supervised surroundings","the warm, family-like atmosphere"],neg:["safety and supervision","how the children are looked after","supervision during breaks and dispersal"]},
+  activities:{pos:["the dance, music and yoga activities","the wide range of activities, from dance to taekwondo","the importance given to music, yoga and art","the activities that keep the children enthusiastic","the abacus, art and craft classes"],neg:["the variety of activities","the time given to dance, music and sports","the way activities are organised"]},
+  smart:{pos:["the smart digital classrooms","the modern smart-board teaching","the use of technology in everyday lessons","the digital classrooms that make lessons interesting"],neg:["the use of smart classes","the technology in the classrooms"]},
+  computer:{pos:["the computer lab and practical learning","the hands-on, lab-based learning","the computer classes our child enjoys"],neg:["the computer lab facilities","the practical learning sessions"]},
+  hostel:{pos:["the comfortable, well-managed hostel","the care shown to the hostel children","the clean and homely hostel","the hostel facilities and day boarding"],neg:["the hostel facilities","the upkeep of the hostel"]},
+  discipline:{pos:["the good discipline and values","the way discipline is kept without harshness","the focus on good manners and values","the respectful, well-behaved atmosphere"],neg:["the way discipline is handled","the consistency of discipline"]},
+  talk:{pos:["the regular communication with parents","how quickly the staff respond to parents","the easy access to teachers and the office","the clear updates we get about our child"],neg:["communication with parents","how quickly staff respond","the updates we receive about our child"]}};
+ const OPEN={hi5:["We are very happy with Vedic Techno School.","Joining this school was one of the best decisions for our family.","Our child enjoys going to school here every single day.","A school we can truly trust with our child.","Wonderful experience with Vedic Techno School so far.","Honestly, we could not have asked for a better school in Pipili.","Our experience here has been excellent.","So glad we chose Vedic Techno School."],
+  hi4:["We are quite happy with Vedic Techno School.","A very good school overall.","Our child is doing well here and we are pleased.","A good experience with the school so far.","We have had a very positive experience."],
+  mid:["Overall, our experience with the school has been decent.","The school has a lot going for it, and a few things can still get better.","A fair experience so far, with some good points.","Mixed feelings, but there is definitely potential here."],
+  lo:["We expected a better experience from the school.","Sadly, our experience has not been very good so far.","There is a lot of room for improvement at the school.","We are not fully satisfied at the moment."]};
+ const CLOSE={hi:["I would happily recommend it to other parents.","Highly recommended for parents in Pipili and Puri.","Thank you to all the teachers and staff!","We look forward to seeing our child grow here.","Keep up the good work!","Wishing the school continued success.","A big thank you to the whole team."],mid:["With a little more effort this can be an excellent school.","We hope to see even better things in the future.","We will keep supporting the school.","There is good potential here."],lo:["We hope the management will look into these points.","Hoping to see positive changes soon.","We would be glad to see these improved."]};
+ const FRAME={pos:[L=>`What we like most is ${L}.`,L=>`We especially appreciate ${L}.`,L=>`Highlights for us: ${L}.`,L=>`We are really impressed with ${L}.`,L=>`The best part for our family is ${L}.`,L=>`Special thanks for ${L}.`],mid:[L=>`We liked ${L}.`,L=>`The good points for us: ${L}.`,L=>`Things we appreciated: ${L}.`],neg:[L=>`We hope the school will improve ${L}.`,L=>`Things that need attention: ${L}.`,L=>`Please work on ${L}.`,L=>`We would like to see improvement in ${L}.`]};
+ const MINI={pos:[t=>`We really value ${t}.`,t=>`Impressed by ${t}.`,t=>`Big thumbs up for ${t}.`,t=>`Grateful for ${t}.`,t=>`We love ${t}.`],mid:[t=>`We liked ${t}.`,t=>`Good to see ${t}.`],neg:[t=>`Please look into ${t}.`,t=>`There is room to improve ${t}.`,t=>`Kindly pay attention to ${t}.`]};
+ const GENERIC={hi:["Everything from teaching to the care of the children has been good.","The school is well managed and the children are happy.","Teachers, studies and facilities are all of a good standard."],mid:["Some things are good and a few can improve.","The basics are good and we see room to grow."],lo:["Several things need to improve."]};
+ const join=a=>a.length<2?a[0]:a.length===2?a[0]+pick([" and "," as well as "," along with "])+a[1]:a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+ const tone=s=>s>=4?"hi":s===3?"mid":"lo",pol=s=>s>=4?"pos":s===3?"mid":"neg";
+ function build(stars,sel2){const t=tone(stars),p=pol(stars),opens=OPEN[stars>=5?"hi5":stars===4?"hi4":t],picks=shuf(sel2).map(k=>pick(P[k][p==="neg"?"neg":"pos"])),op=pick(opens),cl=pick(CLOSE[t]);
+  let parts;
+  if(!picks.length)parts=[op,pick(GENERIC[t]),cl];
+  else{const kind=pick(["A","A","B","C","D"]);
+   if(kind==="A")parts=[op,pick(FRAME[p])(join(picks)),cl];
+   else if(kind==="B")parts=[pick(FRAME[p])(join(picks)),cl];
+   else if(kind==="C")parts=[op,...picks.map(x=>pick(MINI[p])(x)),cl];
+   else parts=[op,pick(FRAME[p])(join(picks))];}
+  let txt=parts.join(" ");if(txt.length>300)txt=parts.filter(x=>x!==cl).join(" ");if(txt.length>300)txt=parts.slice(1).filter(x=>x!==cl).join(" ");
+  if(txt.length>300){txt=txt.slice(0,297);txt=txt.slice(0,txt.lastIndexOf(" "))+"."}return txt}
+ let touched=false,last="";
+ const chosen=()=>[...chips.querySelectorAll(".rchip.on")].map(b=>b.dataset.k);
+ function generate(){const s=+sel.value;if(!s)return;let t="",n=0;do{t=build(s,chosen());n++}while(t===last&&n<6);last=t;ta.value=t;touched=false;ta.dispatchEvent(new Event("input"))}
+ ta.addEventListener("input",e=>{if(e.isTrusted)touched=true});
+ chips.innerHTML=TOPICS.map(([k,l])=>`<button type="button" class="rchip" data-k="${k}" aria-pressed="false">${l}</button>`).join("");
+ chips.addEventListener("click",e=>{const b=e.target.closest(".rchip");if(!b)return;b.classList.toggle("on");b.setAttribute("aria-pressed",b.classList.contains("on"));if(!touched||!ta.value.trim())generate()});
+ sel.addEventListener("change",()=>{const s=+sel.value;if(!s){box.hidden=true;return}qn.textContent=s>=4?"What did you like most? (tap any)":s===3?"What went well, or could be better? (tap any)":"What should the school improve? (tap any)";box.hidden=false;if(!touched||!ta.value.trim())generate()});
+ sh.addEventListener("click",()=>{touched=false;generate()});
+ form.addEventListener("reset",()=>{setTimeout(()=>ta.dispatchEvent(new Event("input")),0);box.hidden=true;chips.querySelectorAll(".rchip").forEach(b=>{b.classList.remove("on");b.setAttribute("aria-pressed","false")});touched=false;last=""});
+})();
+</script>
+</body>
+</html>

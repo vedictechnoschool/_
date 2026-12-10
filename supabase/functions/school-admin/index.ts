@@ -1,0 +1,109 @@
+// School helper (version 3): creates student/teacher accounts with random login IDs and passwords,
+// changes login details, and sends WhatsApp/SMS alerts. The service_role key stays here, never in the website.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
+const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+// Login IDs become ID@LOGIN_DOMAIN. Must match LOGIN_DOMAIN in supabase-client.js.
+const LOGIN_DOMAIN = "login.vedictechno.school";
+const CLASSES = ["Pre-Nursery", "Nursery", "LKG", "UKG", ...Array.from({ length: 10 }, (_, i) => `Class ${i + 1}`)];
+const ID_CH = "abcdefghjkmnpqrstuvwxyz23456789";
+const PW_CH = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const rnd = (n: number, set: string) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => set[x % set.length]).join("");
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  const b = await req.json().catch(() => ({}));
+  if (b.action === "ping") return json({ ok: true, version: 3 });
+
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+  const { data: { user } } = await db.auth.getUser((req.headers.get("Authorization") || "").replace("Bearer ", ""));
+  if (!user) return json({ error: "Please log in again." }, 401);
+  const { data: me } = await db.from("profiles").select("role").eq("id", user.id).single();
+  const admin = ["principal", "developer"].includes(me?.role);
+
+  const ownsClass = async (c: string) => {
+    const { data } = await db.from("teacher_assignments").select("id").eq("teacher_id", user.id).eq("class_name", c).eq("is_class_teacher", true).limit(1);
+    return !!data?.length;
+  };
+  const freshId = async () => {
+    for (let i = 0; i < 10; i++) {
+      const id = "vts" + rnd(5, ID_CH);
+      const { data } = await db.from("profiles").select("id").eq("login_id", id).maybeSingle();
+      if (!data) return id;
+    }
+    throw new Error("Could not make a unique login ID, please try again");
+  };
+  const make = async (name: string, role: string, extra: Record<string, unknown>) => {
+    const login_id = await freshId(), password = rnd(8, PW_CH);
+    const { data, error } = await db.auth.admin.createUser({ email: `${login_id}@${LOGIN_DOMAIN}`, password, email_confirm: true, user_metadata: { full_name: name } });
+    if (error) throw new Error(error.message);
+    await db.from("profiles").update({ role, ...extra }).eq("id", data.user.id);
+    return { id: data.user.id, login_id, password };
+  };
+
+  try {
+    if (b.action === "add_student") {
+      const c = String(b.class_name || ""), name = String(b.name || "").trim();
+      if (!CLASSES.includes(c)) return json({ error: "Choose a class." });
+      if (name.length < 2) return json({ error: "Enter the student's name." });
+      if (!admin && !(await ownsClass(c))) return json({ error: "You can add students only to your own class." }, 403);
+      const roll = b.roll ? Math.floor(Number(b.roll)) : null;
+      if (b.roll && !(roll! >= 1 && roll! <= 9999)) return json({ error: "Roll number must be a number." });
+      const r = await make(name, "student", { class_name: c, roll_no: roll, phone: String(b.phone || "").trim() || null });
+      return json({ ...r, name, class_name: c, roll, phone: b.phone || null });
+    }
+    if (b.action === "add_teacher") {
+      if (!admin) return json({ error: "Only the principal or developer can add teachers." }, 403);
+      const name = String(b.name || "").trim();
+      if (name.length < 2) return json({ error: "Enter the teacher's name." });
+      const r = await make(name, "teacher", { phone: String(b.phone || "").trim() || null });
+      if (CLASSES.includes(String(b.class_name || ""))) await db.from("teacher_assignments").insert({ teacher_id: r.id, class_name: b.class_name, is_class_teacher: true });
+      return json({ ...r, name, class_name: b.class_name || null, phone: b.phone || null });
+    }
+    if (b.action === "reset_password" || b.action === "set_credentials") {
+      const { data: t } = await db.from("profiles").select("id,role,class_name,login_id,full_name").eq("id", b.user_id).single();
+      if (!t) return json({ error: "Person not found." });
+      if (b.action === "reset_password" && !admin) {
+        if (t.role !== "student" || !(await ownsClass(t.class_name))) return json({ error: "You can reset passwords only for students of your own class." }, 403);
+      } else if (!admin) return json({ error: "Only the principal or developer can change login details." }, 403);
+      if (admin && t.role === "developer" && me?.role !== "developer") return json({ error: "Only a developer can change a developer's login." }, 403);
+      const patch: Record<string, string> = {};
+      let login_id = t.login_id;
+      if (b.action === "reset_password") patch.password = rnd(8, PW_CH);
+      else {
+        if (b.password) { if (String(b.password).length < 6) return json({ error: "The password must be at least 6 characters." }); patch.password = String(b.password); }
+        if (b.login_id) {
+          const id = String(b.login_id).trim().toLowerCase();
+          if (!/^[a-z0-9._-]{3,30}$/.test(id)) return json({ error: "Login ID must be 3 to 30 letters, numbers, dots, dashes or underscores." });
+          const { data: clash } = await db.from("profiles").select("id").eq("login_id", id).neq("id", t.id).maybeSingle();
+          if (clash) return json({ error: "That login ID is already used by someone else." });
+          patch.email = `${id}@${LOGIN_DOMAIN}`; login_id = id;
+        }
+      }
+      if (!Object.keys(patch).length) return json({ error: "Nothing to change." });
+      const { error } = await db.auth.admin.updateUserById(t.id, { ...patch, email_confirm: true });
+      if (error) return json({ error: error.message });
+      if (login_id !== t.login_id) await db.from("profiles").update({ login_id }).eq("id", t.id);
+      return json({ login_id, password: patch.password || null, name: t.full_name });
+    }
+    if (b.action === "alert") {
+      if (!admin) return json({ error: "Only the principal or developer can send alerts." }, 403);
+      let q = db.from("profiles").select("phone").eq("role", "student").not("phone", "is", null);
+      if (b.audience !== "all") q = q.eq("class_name", b.audience);
+      const { data } = await q;
+      const sid = Deno.env.get("TWILIO_SID")!, tok = Deno.env.get("TWILIO_TOKEN")!, from = Deno.env.get("TWILIO_FROM")!;
+      const wa = b.channel === "whatsapp" ? "whatsapp:" : ""; let sent = 0;
+      for (const p of data || []) {
+        const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, { method: "POST",
+          headers: { Authorization: "Basic " + btoa(`${sid}:${tok}`), "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({ To: wa + p.phone, From: wa + from, Body: b.message }) });
+        if (res.ok) sent++;
+      }
+      return json({ sent, total: data?.length || 0 });
+    }
+    return json({ error: "Unknown action" }, 400);
+  } catch (e) {
+    return json({ error: (e as Error).message });
+  }
+});

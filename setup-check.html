@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Setup check | Vedic Techno School</title><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{margin:0;font-family:Poppins,system-ui,sans-serif;background:linear-gradient(180deg,#f0e1ff,#ffdff0 45%,#e3ecff);color:#1e1b4b;min-height:100vh}
+.wrap{max-width:760px;margin:0 auto;padding:28px 16px 60px}h1{margin:0 0 6px}p.s{color:#5b6082;margin:0 0 18px}
+.row{background:rgba(255,255,255,.85);border:1px solid #fff;border-radius:16px;padding:14px 18px;margin-bottom:12px;display:flex;gap:14px;box-shadow:0 6px 24px rgba(124,92,255,.1)}
+.ic{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:#9a93d1}
+.ok .ic{background:#15803d}.bad .ic{background:#be123c}.warn .ic{background:#d97706}
+.row b{display:block}.row small{color:#5b6082;display:block;margin-top:2px}.fix{margin-top:6px;font-size:.9rem}
+button{margin-top:10px;padding:11px 22px;border:0;border-radius:12px;background:linear-gradient(135deg,#ff6b9d,#8b5cf6 60%,#22c7c0);color:#fff;font:600 1rem Poppins,sans-serif;cursor:pointer}
+code{background:#efe9ff;padding:1px 6px;border-radius:6px}
+</style></head><body>
+<script src="demo.js"></script><script src="supabase-client.js"></script>
+<div class="wrap"><h1>Setup check</h1><p class="s">This page only looks; it changes nothing. It tells you what is ready and what still needs setting up in Supabase.</p>
+<div id="out"></div><button id="go">Run the check again</button></div>
+<script>
+const out=document.getElementById("out"),esc2=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const row=(st,t,sm,fix)=>out.insertAdjacentHTML("beforeend",`<div class="row ${st}"><div class="ic">${st==="ok"?"✓":st==="bad"?"✕":"!"}</div><div><b>${t}</b><small>${sm||""}</small>${fix?`<div class="fix">${fix}</div>`:""}</div></div>`);
+const missing=e=>e&&/could not find|schema cache|does not exist|42P01|42703|PGRST20[25]/i.test((e.code||"")+" "+(e.message||""));
+const TABLES=["profiles","notices","events","toppers","timetable","exam_schedule","ptm_dates","complaints","attendance","results","diary","fees","transport","teacher_assignments","admissions"];
+const COLS=[["diary","kind,teacher_name"],["timetable","teacher_id"],["notices","student_id,subject,author_id"],["toppers","rank,student_id"],["profiles","photo_path,login_id"]];
+const FUNCS=[["submit_admission",{p:{}}],["track_admission",{p_ref:"CHECK",p_phone:"0000000000"}],["class_teachers",{}],["class_roster",{c:"Class 1"}],["set_my_photo",{p:""}]];
+async function run(){out.innerHTML="";
+ if(typeof DEMO_MODE!=="undefined"&&DEMO_MODE){row("warn","Demo mode is on","This browser is using sample data, not your real Supabase.","Open this page again as <code>setup-check.html?nodemo</code>.");return}
+ row("ok","Website keys are filled in",esc2(SUPABASE_URL));
+ try{const r=await fetch(SUPABASE_URL+"/rest/v1/",{headers:{apikey:SUPABASE_ANON_KEY}});
+  r.status<500&&r.status!==404?row("ok","Supabase project is reachable"):row("bad","Supabase did not answer","Status "+r.status,"Check the Project URL and that the project is not paused (Supabase dashboard).")}
+ catch(e){row("bad","Cannot reach Supabase",esc2(e.message),"Check your internet, the Project URL in <code>supabase-client.js</code>, and that the project is not paused.");return}
+ const tr=await Promise.all(TABLES.map(t=>sb.from(t).select("*").limit(1))),gone=TABLES.filter((t,i)=>missing(tr[i].error));
+ gone.length?row("bad","Database tables are missing: "+gone.join(", "),"","Supabase &gt; SQL Editor &gt; paste all of <code>sql/upgrade-latest.sql</code> and press Run. (On a brand new project use <code>sql/setup.sql</code>.)"):row("ok","All "+TABLES.length+" database tables exist");
+ const cr=await Promise.all(COLS.map(([t,c])=>sb.from(t).select(c).limit(1))),old=COLS.filter((x,i)=>missing(cr[i].error)).map(x=>x[0]);
+ old.length?row("bad","The database is from an older version ("+old.join(", ")+")","","Run all of <code>sql/upgrade-latest.sql</code> in the SQL Editor. It is safe to run more than once."):row("ok","Database columns are up to date");
+ const fr=await Promise.all(FUNCS.map(([f,a])=>sb.rpc(f,a))),nof=FUNCS.filter((x,i)=>missing(fr[i].error)).map(x=>x[0]);
+ nof.length?row("bad","Database functions are missing: "+nof.join(", "),"","Run all of <code>sql/upgrade-latest.sql</code>. The admission form needs <code>submit_admission</code> and <code>track_admission</code>."):row("ok","Admission form and teacher functions are ready");
+ const e1=await sb.functions.invoke("school-admin",{body:{action:"ping"}}),st=e1.error&&e1.error.context&&e1.error.context.status;
+ if(st===404||(e1.error&&!e1.error.context))row("bad","The admin helper is not deployed","Adding students and teachers needs it.","Supabase &gt; Edge Functions &gt; Deploy a new function named <code>school-admin</code> and paste <code>supabase/functions/school-admin/index.ts</code>.");
+ else if(!e1.data||!(e1.data.version>=3))row("bad","The admin helper is an old version","The new add-student and add-teacher buttons need version 3.","Edge Functions &gt; school-admin &gt; paste the newest <code>supabase/functions/school-admin/index.ts</code> and Deploy.");
+ else row("ok","Admin helper is deployed (version "+e1.data.version+")");
+ (typeof VAPID_PUBLIC_KEY!=="undefined"&&!VAPID_PUBLIC_KEY.includes("YOUR-"))?row("ok","Push notification key is set"):row("warn","Push notifications are not set up (optional)","Parents will not get phone notifications until this is done.","See &ldquo;Push notifications&rdquo; in SETUP_GUIDE.md.");
+ row("warn","Things this page cannot check","Your own principal and developer logins, sign-ups turned off, example accounts removed, the Site URL.","Follow the Launch checklist in SETUP_GUIDE.md.")}
+document.getElementById("go").onclick=run;run();
+</script></body></html>
