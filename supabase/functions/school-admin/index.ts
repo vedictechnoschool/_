@@ -4,7 +4,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
-// Login IDs become ID@LOGIN_DOMAIN. Must match LOGIN_DOMAIN in supabase-client.js.
 const LOGIN_DOMAIN = "login.vedictechno.school";
 const CLASSES = ["Pre-Nursery", "Nursery", "LKG", "UKG", ...Array.from({ length: 10 }, (_, i) => `Class ${i + 1}`)];
 const PROMOTE_TARGETS = [...CLASSES, "Graduated"];
@@ -21,7 +20,8 @@ Deno.serve(async (req) => {
   const { data: { user } } = await db.auth.getUser((req.headers.get("Authorization") || "").replace("Bearer ", ""));
   if (!user) return json({ error: "Please log in again." }, 401);
   const { data: me } = await db.from("profiles").select("role").eq("id", user.id).single();
-  const admin = ["principal", "developer"].includes(me?.role);
+  const topAdmin = ["principal", "developer"].includes(me?.role);
+  const manager = ["admin", "principal", "developer"].includes(me?.role);
 
   const ownsClass = async (c: string) => {
     const { data } = await db.from("teacher_assignments").select("id").eq("teacher_id", user.id).eq("class_name", c).eq("is_class_teacher", true).limit(1);
@@ -48,14 +48,14 @@ Deno.serve(async (req) => {
       const c = String(b.class_name || ""), name = String(b.name || "").trim();
       if (!CLASSES.includes(c)) return json({ error: "Choose a class." });
       if (name.length < 2) return json({ error: "Enter the student's name." });
-      if (!admin && !(await ownsClass(c))) return json({ error: "You can add students only to your own class." }, 403);
+      if (!manager && !(await ownsClass(c))) return json({ error: "You can add students only to your own class." }, 403);
       const roll = b.roll ? Math.floor(Number(b.roll)) : null;
       if (b.roll && !(roll! >= 1 && roll! <= 9999)) return json({ error: "Roll number must be a number." });
       const r = await make(name, "student", { class_name: c, roll_no: roll, phone: String(b.phone || "").trim() || null });
       return json({ ...r, name, class_name: c, roll, phone: b.phone || null });
     }
     if (b.action === "bulk_add_students") {
-      if (!admin) return json({ error: "Only the principal or developer can bulk-import students." }, 403);
+      if (!manager) return json({ error: "Only admin, principal or developer can bulk-import students." }, 403);
       const list = Array.isArray(b.students) ? b.students.slice(0, 150) : [];
       if (!list.length) return json({ error: "No students provided." });
       const created: unknown[] = [], failed: unknown[] = [];
@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
       return json({ created, failed });
     }
     if (b.action === "promote_class") {
-      if (!admin) return json({ error: "Only the principal or developer can promote classes." }, 403);
+      if (!topAdmin) return json({ error: "Only the principal or developer can promote classes." }, 403);
       const from = String(b.from_class || ""), to = String(b.to_class || "");
       if (!CLASSES.includes(from) || !PROMOTE_TARGETS.includes(to) || from === to) {
         return json({ error: "Choose valid source and target classes." });
@@ -90,7 +90,7 @@ Deno.serve(async (req) => {
       return json({ promoted: rows.length, from_class: from, to_class: to });
     }
     if (b.action === "add_teacher") {
-      if (!admin) return json({ error: "Only the principal or developer can add teachers." }, 403);
+      if (!topAdmin) return json({ error: "Only the principal or developer can add teachers." }, 403);
       const name = String(b.name || "").trim();
       if (name.length < 2) return json({ error: "Enter the teacher's name." });
       const r = await make(name, "teacher", { phone: String(b.phone || "").trim() || null });
@@ -100,10 +100,14 @@ Deno.serve(async (req) => {
     if (b.action === "reset_password" || b.action === "set_credentials") {
       const { data: t } = await db.from("profiles").select("id,role,class_name,login_id,full_name").eq("id", b.user_id).single();
       if (!t) return json({ error: "Person not found." });
-      if (b.action === "reset_password" && !admin) {
-        if (t.role !== "student" || !(await ownsClass(t.class_name))) return json({ error: "You can reset passwords only for students of your own class." }, 403);
-      } else if (!admin) return json({ error: "Only the principal or developer can change login details." }, 403);
-      if (admin && t.role === "developer" && me?.role !== "developer") return json({ error: "Only a developer can change a developer's login." }, 403);
+      if (b.action === "reset_password" && !topAdmin) {
+        if (manager) {
+          if (t.role !== "student") return json({ error: "Admins can reset passwords only for students." }, 403);
+        } else if (t.role !== "student" || !(await ownsClass(t.class_name))) {
+          return json({ error: "You can reset passwords only for students of your own class." }, 403);
+        }
+      } else if (!topAdmin) return json({ error: "Only the principal or developer can change login details." }, 403);
+      if (topAdmin && t.role === "developer" && me?.role !== "developer") return json({ error: "Only a developer can change a developer's login." }, 403);
       const patch: Record<string, string> = {};
       let login_id = t.login_id;
       if (b.action === "reset_password") patch.password = rnd(8, PW_CH);
@@ -124,7 +128,7 @@ Deno.serve(async (req) => {
       return json({ login_id, password: patch.password || null, name: t.full_name });
     }
     if (b.action === "alert") {
-      if (!admin) return json({ error: "Only the principal or developer can send alerts." }, 403);
+      if (!topAdmin) return json({ error: "Only the principal or developer can send alerts." }, 403);
       let q = db.from("profiles").select("phone").eq("role", "student").not("phone", "is", null);
       if (b.audience !== "all") q = q.eq("class_name", b.audience);
       const { data } = await q;

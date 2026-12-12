@@ -1265,23 +1265,7 @@ body.landing section#updates{background:#e6f0ff!important}
       <div class="mn-main"><div id="annBox" data-sec="notices"></div><h3 class="mn-h" data-i18n="upcoming">Upcoming events</h3><div id="evBoxM" data-sec="events"></div></div>
       <aside class="mn-side"><h3 class="mn-h" style="margin-top:0" data-i18n="toppers">Toppers</h3><div id="topBoxM" data-sec="toppers"></div></aside>
     </div>
-    <div id="newsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-6">
-      <div class="news-card bg-white p-6 rounded-2xl shadow-md border border-gray-100">
-        <span class="text-sm text-pink-600 font-semibold">June 10, 2026</span>
-        <h3 class="text-xl font-bold mt-2 mb-2 text-gray-800">Annual Sports Day 2026</h3>
-        <p class="text-gray-600">A grand celebration of athletic talent with inter‑house competitions and prizes.</p>
-      </div>
-      <div class="news-card bg-white p-6 rounded-2xl shadow-md border border-gray-100">
-        <span class="text-sm text-blue-600 font-semibold">May 25, 2026</span>
-        <h3 class="text-xl font-bold mt-2 mb-2 text-gray-800">Science Exhibition</h3>
-        <p class="text-gray-600">Students showcased innovative working models; winners awarded by the Director.</p>
-      </div>
-      <div class="news-card bg-white p-6 rounded-2xl shadow-md border border-gray-100">
-        <span class="text-sm text-green-600 font-semibold">April 15, 2026</span>
-        <h3 class="text-xl font-bold mt-2 mb-2 text-gray-800">Admissions Open 2027-28</h3>
-        <p class="text-gray-600">Limited seats available for Nursery to Class 10. Apply early to secure admission.</p>
-      </div>
-    </div>
+    <div id="newsGrid" class="grid grid-cols-1 md:grid-cols-3 gap-6 text-left"></div>
   </div>
 </section>
 
@@ -1911,20 +1895,29 @@ Smt. Subhashree Panda
 <script>document.querySelectorAll(".langHolder").forEach(h=>h.innerHTML=langSwitcher());applyLang();</script>
 <script src="supabase-client.js"></script>
 <script>
-(async()=>{try{
-  if(window.loadSupabaseReviews)window.loadSupabaseReviews();
-  if(window.refreshGalleryFromSupabase)window.refreshGalleryFromSupabase();
+window.refreshPublicNews = async()=>{try{
   const d=x=>new Date(x).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
   const [n,e,t]=await Promise.all([
-    sb.from("notices").select("*").eq("audience","all").order("created_at",{ascending:false}).limit(5),
+    sb.from("notices").select("*").eq("audience","all").order("created_at",{ascending:false}).limit(6),
     sb.from("events").select("*").order("event_date",{ascending:true}).limit(20),
     sb.from("toppers").select("*").order("percentage",{ascending:false}).limit(5)]);
-  const today=new Date().toISOString().slice(0,10),ev=(e.data||[]).filter(x=>x.event_date>=today).slice(0,4),tp=t.data||[];
-  document.getElementById("liveNotices").innerHTML=(n.data||[]).map(x=>`<div class="bg-white p-5 mb-3"><span class="text-sm font-semibold" style="color:#8b5cf6">${d(x.created_at)}</span><h3 class="font-bold text-lg">${esc(x.title)}</h3><p>${esc(x.body)}</p></div>`).join("");
-  if(ev.length){evBox.hidden=false;evList.innerHTML=ev.map(x=>`<div class="bg-white p-4 mb-3 text-left"><b>${esc(x.title)}</b><br><small>${d(x.event_date)}</small><p>${esc(x.details)}</p></div>`).join("")}
-  if(tp.length){topBox.hidden=false;topList.innerHTML=tp.map(x=>`<div class="bg-white p-4 mb-3 text-left flex justify-between"><span><b>${esc(x.student_name)}</b><br><small>${esc(x.class_name)} · ${esc(x.exam)}</small></span><b>${x.percentage}%</b></div>`).join("")}
-  if(ev.length||tp.length)document.getElementById("updates").hidden=false;
-}catch(err){}})();
+  const today=new Date().toISOString().slice(0,10),ns=n.data||[],ev=(e.data||[]).filter(x=>x.event_date>=today).slice(0,6),tp=t.data||[];
+  document.getElementById("liveNotices").innerHTML=ns.map(x=>`<div class="bg-white p-5 mb-3 text-left"><span class="text-sm font-semibold" style="color:#8b5cf6">Announcement · ${d(x.created_at)}</span><h3 class="font-bold text-lg">${esc(x.title)}</h3><p>${esc(x.body)}</p></div>`).join("");
+  const grid=document.getElementById("newsGrid");
+  if(grid){
+    grid.innerHTML=ev.length
+      ? ev.map(x=>`<div class="news-card bg-white p-6 rounded-2xl shadow-md border border-gray-100"><span class="text-sm text-pink-600 font-semibold">Upcoming Event · ${d(x.event_date)}</span><h3 class="text-xl font-bold mt-2 mb-2 text-gray-800">${esc(x.title)}</h3><p class="text-gray-600">${esc(x.details||"")}</p></div>`).join("")
+      : (ns.length?"":'<p class="col-span-3 text-center text-gray-600">No announcements or upcoming events posted yet.</p>');
+  }
+  if(ev.length){evBox.hidden=false;evList.innerHTML=ev.map(x=>`<div class="bg-white p-4 mb-3 text-left"><b>${esc(x.title)}</b><br><small>${d(x.event_date)}</small><p>${esc(x.details)}</p></div>`).join("")}else{evBox.hidden=true}
+  if(tp.length){topBox.hidden=false;topList.innerHTML=tp.map(x=>`<div class="bg-white p-4 mb-3 text-left flex justify-between"><span><b>${esc(x.student_name)}</b><br><small>${esc(x.class_name)} · ${esc(x.exam)}</small></span><b>${x.percentage}%</b></div>`).join("")}else{topBox.hidden=true}
+  document.getElementById("updates").hidden=!(ev.length||tp.length);
+}catch(err){}};
+(async()=>{
+  if(window.loadSupabaseReviews)window.loadSupabaseReviews();
+  if(window.refreshGalleryFromSupabase)window.refreshGalleryFromSupabase();
+  await window.refreshPublicNews();
+})();
 </script>
 <div id="credAsk" hidden><div class="pa"><h2 id="credT">Login details</h2>
   <label>Login ID<input id="credId" autocomplete="off"></label>

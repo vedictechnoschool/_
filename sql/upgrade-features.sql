@@ -1,7 +1,89 @@
 -- Run once in Supabase > SQL Editor > New query > paste ALL > Run.
 -- Safe to run more than once (idempotent). Does not touch existing users, attendance, marks, or fees.
 
--- 1. Reviews moderation table (new reviews wait for Principal/Developer approval)
+-- 0. Add 'admin' role (lower than principal/developer, higher than class teacher)
+do $$
+declare cname text;
+begin
+  for cname in
+    select conname from pg_constraint
+    where conrelid = 'public.profiles'::regclass and contype = 'c' and pg_get_constraintdef(oid) ilike '%role%'
+  loop
+    execute format('alter table public.profiles drop constraint %I', cname);
+  end loop;
+end $$;
+
+alter table public.profiles
+  add constraint profiles_role_check
+  check (role in ('student','teacher','admin','principal','developer'));
+
+-- is_admin() stays Principal + Developer only.
+-- is_manager() includes Admin + Principal + Developer.
+create or replace function is_manager() returns boolean
+language sql security definer stable set search_path = public as $$
+  select exists(select 1 from profiles where id = auth.uid() and role in ('admin','principal','developer'))
+$$;
+
+-- Helper RLS policies for the 'admin' role (office administrator)
+drop policy if exists "manager read profiles" on profiles;
+create policy "manager read profiles" on profiles for select to authenticated
+  using (is_manager());
+drop policy if exists "manager update student profiles" on profiles;
+create policy "manager update student profiles" on profiles for update to authenticated
+  using (is_manager() and role = 'student')
+  with check (is_manager() and role = 'student');
+
+drop policy if exists "manager attendance" on attendance;
+create policy "manager attendance" on attendance for all to authenticated
+  using (is_manager()) with check (is_manager());
+
+drop policy if exists "manager timetable" on timetable;
+create policy "manager timetable" on timetable for all to authenticated
+  using (is_manager()) with check (is_manager());
+
+drop policy if exists "manager exams" on exam_schedule;
+create policy "manager exams" on exam_schedule for all to authenticated
+  using (is_manager()) with check (is_manager());
+
+drop policy if exists "manager results" on results;
+create policy "manager results" on results for all to authenticated
+  using (is_manager()) with check (is_manager());
+
+-- 'admin' can view/add/delete student remarks only (never teacher remarks)
+drop policy if exists "manager student remarks" on diary;
+create policy "manager student remarks" on diary for all to authenticated
+  using (is_manager() and exists (select 1 from profiles p where p.id = diary.student_id and p.role = 'student'))
+  with check (is_manager() and exists (select 1 from profiles p where p.id = diary.student_id and p.role = 'student'));
+
+drop policy if exists "manager fees" on fees;
+create policy "manager fees" on fees for all to authenticated
+  using (is_manager()) with check (is_manager());
+
+drop policy if exists "manager transport" on transport;
+create policy "manager transport" on transport for all to authenticated
+  using (is_manager()) with check (is_manager());
+
+drop policy if exists "manager admissions select" on admissions;
+create policy "manager admissions select" on admissions for select to authenticated
+  using (is_manager());
+drop policy if exists "manager admissions update" on admissions;
+create policy "manager admissions update" on admissions for update to authenticated
+  using (is_manager()) with check (is_manager());
+
+drop policy if exists "manager ptm" on ptm_dates;
+create policy "manager ptm" on ptm_dates for all to authenticated
+  using (is_manager()) with check (is_manager());
+
+drop policy if exists "manager toppers" on toppers;
+create policy "manager toppers" on toppers for all to authenticated
+  using (is_manager()) with check (is_manager());
+
+-- Allow 'admin' to send individual student absentee alerts, but NOT school-wide public notices
+drop policy if exists "manager student notices" on notices;
+create policy "manager student notices" on notices for insert to authenticated
+  with check (is_manager() and student_id is not null and audience <> 'all');
+
+-- 1. Reviews moderation table (Principal/Developer only)
 create table if not exists reviews (
   id bigint generated always as identity primary key,
   name text not null,
@@ -24,7 +106,7 @@ drop policy if exists "admin delete reviews" on reviews;
 create policy "admin delete reviews" on reviews for delete to authenticated
   using (is_admin());
 
--- 2. Dynamic Photo Gallery (managed from Admin > Gallery, displayed on public homepage)
+-- 2. Dynamic Photo Gallery (Principal/Developer only)
 create table if not exists gallery_photos (
   id bigint generated always as identity primary key,
   storage_path text,
@@ -84,7 +166,7 @@ create policy "student submit utr" on fees for update to authenticated
 create or replace function guard_fee_student_update() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if not is_admin() then
+  if not is_manager() then
     new.student_id := old.student_id;
     new.title := old.title;
     new.amount := old.amount;
@@ -117,7 +199,7 @@ alter table public.admissions
   add constraint admissions_status_check
   check (status in ('new','contacted','visit_scheduled','offered','waitlisted','declined','enrolled'));
 
--- 5. Teacher Leave Requests (Teacher -> Principal / Developer)
+-- 5. Teacher Leave Requests (Teacher -> Principal / Developer only)
 create table if not exists teacher_leaves (
   id bigint generated always as identity primary key,
   teacher_id uuid not null default auth.uid() references profiles on delete cascade,
@@ -145,7 +227,7 @@ drop policy if exists "delete teacher leave" on teacher_leaves;
 create policy "delete teacher leave" on teacher_leaves for delete to authenticated
   using (is_admin() or (teacher_id = auth.uid() and status = 'pending'));
 
--- Optional push notifications for teacher leave requests (only if push.sql was already installed)
+-- Optional push trigger for teacher leaves (if push.sql is installed)
 do $$
 begin
   if exists (select 1 from pg_proc where proname = 'notify_push') then

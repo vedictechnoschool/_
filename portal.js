@@ -1,18 +1,20 @@
 // School portal app. Mounted inside index.html once someone is logged in.
 (function(){
 const NAV_MODE="pills"; // "pills" | "tiles" | "groups"
-let CUR=document,GR=[],grp="home",REP={},CTL=[],UPI={id:"",name:"Vedic Techno School"},ATT_DATE="",CAL_Y=new Date().getFullYear(),CAL_M=new Date().getMonth();
+let CUR=document,GR=[],grp="home",REP={},CTL=[],UPI={id:"",name:"Vedic Techno School"},ATT_DATE="",CAL_Y=new Date().getFullYear(),CAL_M=new Date().getMonth(),FEE_FILT="late";
 const isTeacherId=id=>(ALLP.find(p=>p.id===id)||{}).role==="teacher";
 const $=id=>(CUR!==document&&CUR.querySelector("#"+id))||document.getElementById(id), ctx=el=>{CUR=el;if(el.dataset&&el.dataset.sec)tab=el.dataset.sec}, DAYS=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 const fmt=d=>d?new Date(d).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}):"";
 const aud=a=>a==="all"?"Whole school":esc(a), today=()=>{const d=new Date(),p=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())};
-let me,staff,admin,dev,isT=false,asg=[],ctCls=[],subj=[],myCls=[],tab="home",rows=[],students=[],ALLP=[],PH={},ADM_CACHE=[];
+let me,staff,admin,isOffice,mgr,dev,isT=false,asg=[],ctCls=[],subj=[],myCls=[],tab="home",rows=[],students=[],ALLP=[],PH={},ADM_CACHE=[];
 const STAT={new:"Received",contacted:"The school has contacted the family",visit_scheduled:"School visit scheduled",offered:"Seat offered",waitlisted:"On the waiting list",declined:"Unable to offer a seat",enrolled:"Enrolled as student"};
 const item=(t,s,b,x="")=>`<div class="item"><h3>${esc(t)}</h3><small>${s}</small><p>${esc(b)}</p>${x}</div>`;
 const del=r=>mayDel(r)?`<button class="btn small danger" data-del="${r.id}">Delete</button>`:"";
 const T={
-notices:{l:"Notices",o:"created_at",f:[["title","Title"],["body","Message","t"],["audience","Send to","CS"]],r:n=>item(n.title,`${fmt(n.created_at)} · ${n.student_id?"Personal notice"+(staff?": "+esc((students.find(s=>s.id===n.student_id)||{}).full_name||""):""):aud(n.audience)}${n.subject?" · "+esc(n.subject):""} · ${esc(n.author_name)}`,n.body,del(n))},
-events:{l:"Events",o:"event_date",asc:1,f:[["title","Event"],["event_date","Date","d"],["details","Details","t"]],view:rs=>rs.filter(e=>e.event_date>=today()).map(e=>item(e.title,fmt(e.event_date),e.details,del(e))).join("")||'<p class="mini">No upcoming events.</p>'},
+notices:{l:"Notices",o:"created_at",f:[["title","Title"],["body","Message","t"],["audience","Send to","CS"]],
+ r:n=>item(n.title,`${fmt(n.created_at)} · ${n.student_id?"Personal notice"+(staff?": "+esc((students.find(s=>s.id===n.student_id)||{}).full_name||""):""):aud(n.audience)}${n.subject?" · "+esc(n.subject):""} · ${esc(n.author_name)}`,n.body,(admin?`<button class="btn small ghost" data-editn="${n.id}">Edit</button> `:"")+del(n))},
+events:{l:"Events",o:"event_date",asc:1,f:[["title","Event"],["event_date","Date","d"],["details","Details","t"]],
+ view:rs=>rs.filter(e=>e.event_date>=today()).map(e=>item(e.title,fmt(e.event_date),e.details,(admin?`<button class="btn small ghost" data-edite="${e.id}">Edit</button> `:"")+del(e))).join("")||'<p class="mini">No upcoming events.</p>'},
 timetable:{l:"Timetable",o:"period",asc:1,f:[["class_name","Class","C"],["day","Day","D"],["period","Period no.","n"],["time","Time (e.g. 9:00-9:45)","o"],["tt","Subject and teacher","TT"]],
  view:rs=>{const by={};rs.forEach(r=>((by[r.class_name]??={})[r.day]??=[]).push(r));
   return Object.keys(by).sort((a,b)=>CLASSES.indexOf(a)-CLASSES.indexOf(b)).map(c=>`<h3>${esc(c)}</h3><div style="overflow-x:auto"><table><tr><th>Day</th><th>Periods</th></tr>${DAYS.filter(d=>by[c][d]).map(d=>`<tr><td>${d}</td><td>${by[c][d].sort((a,b)=>a.period-b.period).map(p=>`${esc(p.time||"P"+p.period)} <b>${esc(p.subject)}</b>${p.teacher?" ("+esc(p.teacher)+")":""}${del(p)}`).join("<br>")}</td></tr>`).join("")}</table></div>`).join("")||"<p>No timetable yet.</p>"}},
@@ -23,7 +25,7 @@ exams:{l:"Exam schedule",tb:"exam_schedule",o:"exam_date",asc:1,f:[["class_name"
  view:rs=>{const by={};rs.forEach(r=>(by[r.class_name+"|"+r.exam]??=[]).push(r));
   return Object.entries(by).map(([k,a])=>{const[c,ex]=k.split("|");return `<h3>${esc(ex)} <span class="badge">${esc(c)}</span></h3><div style="overflow-x:auto"><table><tr><th>Date</th><th>Day</th><th>Subject</th><th>Time</th><th></th></tr>${a.map(r=>`<tr><td>${fmt(r.exam_date)}</td><td>${new Date(r.exam_date).toLocaleDateString("en-IN",{weekday:"long"})}</td><td>${esc(r.subject)}</td><td>${esc(r.exam_time||"")}</td><td>${del(r)}</td></tr>`).join("")}</table></div>`}).join("")||'<p class="mini">No exam schedule yet.</p>'}},
 fees:{l:"Fees",o:"due_date",j:1,f:[["student_id","Student","S"],["title","Fee (e.g. Term 1)"],["amount","Amount (₹)","n"],["due_date","Due date","d"]],
- view:rs=>renderFees(rs)},
+ view:rs=>(admin?renderFeeAnalytics(rs):"")+renderFees(rs)},
 results:{l:"Results",o:"exam",j:1,f:[["student_id","Student","S"],["exam","Exam"],["subject","Subject","SJ"],["marks","Marks","n"],["max_marks","Out of","n"]],
  view:rs=>{const g={};REP={};rs.forEach(r=>(g[r.student_id+"|"+r.exam]??=[]).push(r));
   const trend=renderTrendSection(rs);
@@ -39,9 +41,9 @@ complaints:{l:"Complaint to principal",tb:"complaints",o:"created_at",j:1,f:[["a
    :item(c.title||c.about,`${fmt(c.created_at)} · About: ${esc(c.about)} · ${badge}`,c.message,c.reply?`<div class="replybox"><b>Reply from the principal</b><br>${esc(c.reply)}</div>`:"")}},
 transport:{l:"Transport",o:"route",f:[["route","Route"],["bus_no","Bus no."],["stops","Stops","t"],["monthly_fee","Monthly fee (₹)","n"]],r:t=>item(t.route+" · Bus "+t.bus_no,"₹"+t.monthly_fee+" per month",t.stops,del(t))},
 toppers:{l:"Toppers",o:"rank",asc:1,f:[["class_name","Class","C"],["rank","Position","RK"],["student_id","Student","S"],["exam","Exam"],["percentage","Percentage","n"]],
- view:rs=>{const mine=admin?rs:rs.filter(r=>staff?myCls.includes(r.class_name):r.class_name===me.class_name),by={};mine.forEach(r=>(by[r.class_name]??=[]).push(r));
+ view:rs=>{const mine=mgr?rs:rs.filter(r=>staff?myCls.includes(r.class_name):r.class_name===me.class_name),by={};mine.forEach(r=>(by[r.class_name]??=[]).push(r));
   const ks=Object.keys(by).sort((a,b)=>CLASSES.indexOf(a)-CLASSES.indexOf(b));
-  return ks.map(c=>(admin||ks.length>1?`<h3 class="subc">${esc(c)}</h3>`:"")+by[c].sort((a,b)=>a.rank-b.rank).map(t=>`<div class="topper"><span class="medal">${["🥇","🥈","🥉"][t.rank-1]||""}</span><div><b>${esc(t.student_name)}</b><small>${t.percentage}% · ${esc(t.exam||"")}</small></div>${del(t)}</div>`).join("")).join("")||'<p class="mini">No toppers added yet.</p>'}},
+  return ks.map(c=>(mgr||ks.length>1?`<h3 class="subc">${esc(c)}</h3>`:"")+by[c].sort((a,b)=>a.rank-b.rank).map(t=>`<div class="topper"><span class="medal">${["🥇","🥈","🥉"][t.rank-1]||""}</span><div><b>${esc(t.student_name)}</b><small>${t.percentage}% · ${esc(t.exam||"")}</small></div>${del(t)}</div>`).join("")).join("")||'<p class="mini">No toppers added yet.</p>'}},
 ptm:{l:"PTM schedule",tb:"ptm_dates",o:"ptm_date",asc:1,f:[["class_name","For","CA"],["ptm_date","Date","d"],["ptm_time","Time (e.g. 10:00 AM)","o"],["note","Note (optional)","o"]],
  r:p=>item(fmt(p.ptm_date)+(p.ptm_time?" · "+p.ptm_time:""),p.class_name==="all"?"All classes":esc(p.class_name),p.note||"",del(p))},
 assign:{l:"Teachers",tb:"teacher_assignments",o:"class_name",asc:1,j:1,f:[["teacher_id","Teacher","TP"],["class_name","Class","C"],["role","Role","R"],["subject","Subject (subject teachers only)","o"]],
@@ -54,8 +56,8 @@ tleaves:{l:"Leave requests",tb:"teacher_leaves",o:"created_at",
 
 window.mountPortal=async()=>{
  me=await getMe();if(!me)return false;
- staff=me.role!=="student";dev=me.role==="developer";admin=dev||me.role==="principal";isT=me.role==="teacher";
- me.designation=({developer:"Developer",principal:"Principal",teacher:"Teacher"})[me.role]||"";
+ staff=me.role!=="student";dev=me.role==="developer";admin=dev||me.role==="principal";isOffice=me.role==="admin";mgr=admin||isOffice;isT=me.role==="teacher";
+ me.designation=({developer:"Developer",principal:"Principal",admin:"Administrator",teacher:"Teacher"})[me.role]||"";
  if(isT){const r=await sb.from("teacher_assignments").select("*");asg=r.data||[];ctCls=[...new Set(asg.filter(a=>a.is_class_teacher).map(a=>a.class_name))];subj=asg.filter(a=>!a.is_class_teacher);myCls=[...new Set(asg.map(a=>a.class_name))]}
  if(staff){const r=await sb.from("profiles").select("id,full_name,class_name,roll_no,role,login_id,phone,photo_path").order("class_name").order("roll_no");ALLP=r.data||[];students=ALLP.filter(x=>x.role==="student")}
  $("hello").textContent=me.full_name||"Welcome";
@@ -63,14 +65,15 @@ window.mountPortal=async()=>{
  const av=$("avatar");av.textContent=(me.full_name||"?").trim()[0].toUpperCase();av.dataset.photo=me.photo_path||"";hydratePhotos(document);
  av.onclick=()=>pickPhoto(me.id,async p=>{await sb.rpc("set_my_photo",{p});me.photo_path=p;av.dataset.photo=p;hydratePhotos(document)});
  try{localStorage.setItem("vts-role",me.role)}catch(e){}document.documentElement.classList.toggle("staff",staff);
- LB.timetable=isT?"Class timetable":admin?"Class timetables":"Timetable";LB.complaints=staff?"Complaints":"Complaint to principal";LB.tleaves=admin?"Teacher leaves":"Leave requests";
+ LB.timetable=isT?"Class timetable":mgr?"Class timetables":"Timetable";LB.complaints=staff?"Complaints":"Complaint to principal";LB.tleaves=admin?"Teacher leaves":"Leave requests";
  GR=groups();$("tabs").innerHTML=GR.map(g=>`<button class="tab" data-g="${g.k}" data-i18n="${g.k==="home"||g.secs.length>1?"g_":"t_"}${g.k}">${g.l}</button>`).join("");$("tabs").classList.toggle("tiles",NAV_MODE==="tiles");
  $("tabs").onclick=e=>{const b=e.target.closest(".tab");if(b)showGroup(b.dataset.g)};showGroup("home");annUI();footerLinks();applyLang();pushUI();return true};
 
-const LB={mystudents:"My students",myremarks:"Remarks from the principal",tremarks:"Teacher remarks",roster:"Students by class",photos:"Bulk photos",myschedule:"My schedule",exams:"Exam schedule",docs:"Documents",teachers:"My teachers",diary:"Remarks",ptm:"PTM schedule",attendance:"Attendance",users:"People",admin:"Alerts",data:"Developer console",tleaves:"Leave requests",gallery:"Gallery",reviews:"Reviews"};
+const LB={mystudents:"My students",students:"Students",myremarks:"Remarks from the principal",tremarks:"Teacher remarks",roster:"Students by class",photos:"Bulk photos",myschedule:"My schedule",exams:"Exam schedule",docs:"Documents",teachers:"My teachers",diary:"Remarks",ptm:"PTM schedule",attendance:"Attendance",users:"People",admin:"Alerts",data:"Developer console",tleaves:"Leave requests",gallery:"Gallery",reviews:"Reviews"};
 function groups(){const H={k:"home",l:"Home",secs:[]};
  const G=!staff?[["learn","Learning",["timetable","exams","attendance","results","diary","teachers","complaints","docs"]],["money","Fees & transport",["fees","transport"]]]
   :isT?[["teach","My classes",[...(ctCls.length?["mystudents","timetable"]:[]),"myschedule",...(ctCls.length?["exams","attendance","results"]:[]),"diary","myremarks","tleaves","docs"]]]
+  :isOffice?[["classes","Classes",["roster","timetable","exams","attendance","results","diary","docs"]],["money","Fees & transport",["fees","transport"]],["admin","Office",["admissions","ptm","students"]]]
   :[["classes","Classes",["roster","timetable","exams","attendance","results","diary","docs"]],["money","Fees & transport",["fees","transport"]],["admin","Admin",["complaints","tleaves","tremarks","admissions","ptm","assign","users","gallery","reviews","admin","photos"]],...(dev?[["dev","Developer",["data"]]]:[])];
  if(NAV_MODE==="tiles"||NAV_MODE==="pills")return[H,...G.flatMap(g=>g[2].map(k=>({k,l:LB[k]||T[k].l,secs:[k]})))];
  return[H,...G.map(g=>({k:g[0],l:g[1],secs:g[2]}))]}
@@ -83,7 +86,7 @@ function showGroup(k,open){grp=k;[...$("tabs").children].forEach(b=>b.classList.
 function openSec(x,scroll){const main=document.getElementById("main");let target=null;
  main.querySelectorAll(".secbody").forEach(b=>{const on=b.dataset.sec===x;b.hidden=!on;b.parentNode.classList.toggle("open",on);if(!on)b.innerHTML="";else target=b});
  if(target){renderSec(target);if(scroll)target.parentNode.scrollIntoView({behavior:"smooth",block:"start"})}}
-function renderSec(el){const x=el.dataset.sec;({attendance:attend,admin:adminUI,users:people,data:devData,docs:docsUI,teachers:teachersUI,photos:photosUI,roster:rosterUI,mystudents:mystudentsUI,gallery:galleryUI,reviews:reviewsModUI})[x]?({attendance:attend,admin:adminUI,users:people,data:devData,docs:docsUI,teachers:teachersUI,photos:photosUI,roster:rosterUI,mystudents:mystudentsUI,gallery:galleryUI,reviews:reviewsModUI})[x](el):load(el)}
+function renderSec(el){const x=el.dataset.sec;({attendance:attend,admin:adminUI,users:people,students:studentsAdminUI,data:devData,docs:docsUI,teachers:teachersUI,photos:photosUI,roster:rosterUI,mystudents:mystudentsUI,gallery:galleryUI,reviews:reviewsModUI})[x]?({attendance:attend,admin:adminUI,users:people,students:studentsAdminUI,data:devData,docs:docsUI,teachers:teachersUI,photos:photosUI,roster:rosterUI,mystudents:mystudentsUI,gallery:galleryUI,reviews:reviewsModUI})[x](el):load(el)}
 function goto(x){if(["notices","events","toppers"].includes(x)){document.getElementById("news").scrollIntoView({behavior:"smooth"});return}
  const g=GR.find(y=>y.secs.includes(x));if(!g)return;showGroup(g.k,x);document.getElementById("memberHome").scrollIntoView({behavior:"smooth"})}
 function annUI(){[["annBox","notices"],["evBoxM","events"],["topBoxM","toppers"]].forEach(([id,k])=>{const el=document.getElementById(id);if(el){el.dataset.sec=k;load(el)}})}
@@ -109,10 +112,102 @@ async function load(el){ctx(el);const k=tab,t=T[k];el.innerHTML='<p class="mini"
  el.innerHTML=(showAdd&&t.f?`<details class="addbox"><summary>${addSum}</summary><div class="card">${t.f.map(([f,l,ty])=>`<label>${l}${fld(f,ty)}</label>`).join("")}<button class="btn" id="save">Save</button> <button class="btn ghost" type="button" data-cancel="1">Cancel</button><div class="msg" id="fm" role="alert"></div></div></details>`:"")+`<div class="list">${body}</div>`;
  const sv=el.querySelector("#save");if(sv)sv.onclick=()=>{ctx(el);add()};
  if(k==="assign")el.insertAdjacentHTML("beforeend",bulkAssignBox());
- if(k==="fees"&&admin)el.insertAdjacentHTML("beforeend",bulkFeeBox()+upiSettingsBox());
+ if(k==="fees"&&mgr)el.insertAdjacentHTML("beforeend",bulkFeeBox()+(admin?upiSettingsBox():""));
  if(k==="timetable"&&sv)fillRoster(el);
  if(k==="tleaves"&&isT)el.insertAdjacentHTML("afterbegin",teacherLeaveForm());
  if(k==="results")bindResultTrendPicker(el)}
+
+/* ---------- Fee Payment Timeliness Graphs & Summary ---------- */
+function classifyFees(rs){
+ const td=today(),onTime=[],late=[],overdue=[],upcoming=[];
+ (rs||[]).forEach(x=>{
+  if(x.paid){
+   if(!x.due_date||(x.paid_on||"")<=x.due_date)onTime.push(x);
+   else late.push(x);
+  }else{
+   if(x.due_date&&x.due_date<td)overdue.push(x);
+   else upcoming.push(x);
+  }
+ });
+ return{onTime,late,overdue,upcoming};
+}
+function monthlyFeeStats(rs){
+ const by={};
+ (rs||[]).forEach(x=>{
+  const dt=(x.due_date||x.paid_on||x.created_at||today()).slice(0,7);
+  if(!/^\d{4}-\d{2}$/.test(dt))return;
+  const cur=by[dt]||(by[dt]={m:dt,onTime:0,late:0,overdue:0,upcoming:0,total:0});
+  cur.total++;
+  if(x.paid){if(!x.due_date||(x.paid_on||"")<=x.due_date)cur.onTime++;else cur.late++}
+  else if(x.due_date&&x.due_date<today())cur.overdue++;
+  else cur.upcoming++;
+ });
+ const arr=Object.values(by).sort((a,b)=>a.m.localeCompare(b.m)).slice(-8);
+ arr.forEach(c=>{const denom=c.onTime+c.late+c.overdue;c.pct=denom?Math.round((c.onTime/denom)*100):null});
+ return arr;
+}
+function feeDaysDiff(a,b){if(!a||!b)return null;return Math.round((new Date(a)-new Date(b))/864e5)}
+function renderFeeAnalytics(rs){
+ if(!rs||!rs.length)return"";
+ const {onTime,late,overdue,upcoming}=classifyFees(rs);
+ const amt=a=>a.reduce((s,x)=>s+Number(x.amount||0),0);
+ const denom=onTime.length+late.length+overdue.length;
+ const onPct=denom?Math.round((onTime.length/denom)*100):0;
+ const latePct=denom?Math.round((late.length/denom)*100):0;
+ const ovPct=denom?Math.max(0,100-onPct-latePct):0;
+
+ const months=monthlyFeeStats(rs);
+ const scored=months.filter(m=>m.pct!==null);
+ const best=scored.length?scored.reduce((a,b)=>b.pct>a.pct?b:a):null;
+ const worst=scored.length?scored.reduce((a,b)=>b.pct<a.pct?b:a):null;
+
+ // Monthly SVG stacked bar chart
+ const W=330,H=138,PL=24,PR=10,PT=18,PB=28,cw=W-PL-PR,ch=H-PT-PB;
+ const maxT=Math.max(1,...months.map(m=>m.onTime+m.late+m.overdue));
+ const bw=months.length?Math.min(28,Math.max(12,(cw/months.length)-8)):20;
+ const bars=months.map((m,i)=>{
+  const cx=PL+(i+0.5)*(cw/Math.max(1,months.length)),x=cx-bw/2;
+  const hOn=(m.onTime/maxT)*ch,hLt=(m.late/maxT)*ch,hOv=(m.overdue/maxT)*ch;
+  const yOv=PT+ch-hOv,yLt=yOv-hLt,yOn=yLt-hOn;
+  const mLbl=new Date(m.m+"-01").toLocaleDateString("en-IN",{month:"short"});
+  return `<rect x="${x.toFixed(1)}" y="${yOv.toFixed(1)}" width="${bw.toFixed(1)}" height="${hOv.toFixed(1)}" fill="#e11d48" rx="2"/>`
+   +`<rect x="${x.toFixed(1)}" y="${yLt.toFixed(1)}" width="${bw.toFixed(1)}" height="${hLt.toFixed(1)}" fill="#f59e0b" rx="2"/>`
+   +`<rect x="${x.toFixed(1)}" y="${yOn.toFixed(1)}" width="${bw.toFixed(1)}" height="${hOn.toFixed(1)}" fill="#16a34a" rx="2"/>`
+   +(m.pct!==null?`<text x="${cx.toFixed(1)}" y="${Math.max(10,yOn-4).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1e1b4b">${m.pct}%</text>`:"")
+   +`<text x="${cx.toFixed(1)}" y="${H-6}" text-anchor="middle" font-size="8.5" fill="#5b6082">${mLbl}</text>`;
+ }).join("");
+
+ const listMap={late,overdue,ontime:onTime};
+ const curList=(listMap[FEE_FILT]||late).slice(0,25);
+ const td=today();
+ const rowsHTML=curList.length?`<div style="overflow-x:auto"><table><tr><th>Student</th><th>Fee</th><th>Due</th><th>Status</th></tr>${curList.map(x=>{
+  const d=x.paid?feeDaysDiff(x.paid_on,x.due_date):feeDaysDiff(td,x.due_date);
+  const tag=x.paid?(d!==null&&d>0?`<span class="badge w">${d}d late (${fmt(x.paid_on)})</span>`:`<span class="badge g">${d!==null&&d<0?Math.abs(d)+"d early":"On time"}</span>`):`<span class="badge r">${d!==null?d+"d overdue":"Overdue"}</span>`;
+  return `<tr><td><b>${esc(x.profiles?.full_name||"Student")}</b><br><small class="mini">${esc(x.profiles?.class_name||"")}</small></td><td>${esc(x.title)}<br><small>₹${x.amount}</small></td><td>${fmt(x.due_date)}</td><td>${tag}</td></tr>`;
+ }).join("")}</table></div>`:'<p class="mini">No records in this category.</p>';
+
+ return `<div class="card"><h2>Fee payment timeliness</h2>
+  <div class="fee-kpis">
+   <div class="fee-kpi"><b class="okc">${onTime.length}</b><small>Paid on time (₹${amt(onTime).toLocaleString("en-IN")})</small></div>
+   <div class="fee-kpi"><b style="color:#d97706">${late.length}</b><small>Paid late (₹${amt(late).toLocaleString("en-IN")})</small></div>
+   <div class="fee-kpi"><b class="errc">${overdue.length}</b><small>Overdue (₹${amt(overdue).toLocaleString("en-IN")})</small></div>
+   <div class="fee-kpi"><b>${upcoming.length}</b><small>Upcoming due (₹${amt(upcoming).toLocaleString("en-IN")})</small></div>
+  </div>
+  <div class="fee-stack" title="On time ${onPct}% · Late ${latePct}% · Overdue ${ovPct}%">
+   <span style="width:${onPct}%;background:#16a34a"></span>
+   <span style="width:${latePct}%;background:#f59e0b"></span>
+   <span style="width:${ovPct}%;background:#e11d48"></span>
+  </div>
+  <div class="fee-legend"><span><i class="cal-dot" style="background:#16a34a"></i>On time (${onPct}%)</span><span><i class="cal-dot" style="background:#f59e0b"></i>Paid late (${latePct}%)</span><span><i class="cal-dot" style="background:#e11d48"></i>Overdue (${ovPct}%)</span></div>
+  ${months.length?`<div class="trend-box" style="margin-top:10px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px"><b>Monthly on-time fee performance</b>${best?`<small class="mini">Best: <b class="okc">${new Date(best.m+"-01").toLocaleDateString("en-IN",{month:"short",year:"numeric"})} (${best.pct}%)</b>${worst&&worst.m!==best.m?` · Lowest: <b class="errc">${new Date(worst.m+"-01").toLocaleDateString("en-IN",{month:"short",year:"numeric"})} (${worst.pct}%)</b>`:""}</small>`:""}</div><svg class="trend-svg" viewBox="0 0 ${W} ${H}">${bars}</svg></div>`:""}
+  <div class="fee-pills">
+   <button type="button" class="btn small ${FEE_FILT==="late"?"":"ghost"}" data-feefilt="late">Paid late (${late.length})</button>
+   <button type="button" class="btn small ${FEE_FILT==="overdue"?"":"ghost"}" data-feefilt="overdue">Overdue unpaid (${overdue.length})</button>
+   <button type="button" class="btn small ${FEE_FILT==="ontime"?"":"ghost"}" data-feefilt="ontime">Paid on time (${onTime.length})</button>
+  </div>
+  ${rowsHTML}
+ </div>`;
+}
 
 /* ---------- Results Progress Trend Chart ---------- */
 function renderTrendSection(rs){
@@ -151,7 +246,7 @@ function renderFees(rs){
   const statusBadge=x.paid?`<span class="badge g">Paid ${fmt(x.paid_on)}</span>`:pendingUtr?`<span class="badge w">Verification Pending · UTR ${esc(x.utr_no)}</span>`:`<span class="badge r">Due</span>`;
   let acts="";
   if(x.paid)acts=`<button class="btn small" data-rc="${x.id}">Receipt</button>`;
-  else if(admin){
+  else if(mgr){
    acts=(pendingUtr?`<button class="btn small ok" data-pay="${x.id}">Verify &amp; mark paid</button> <button class="btn small ghost" data-clrutr="${x.id}">Reject UTR</button>`:`<button class="btn small ok" data-pay="${x.id}">Mark paid</button>`);
   }else if(!staff){
    acts=`<button class="btn small" data-upishow="${x.id}">${pendingUtr?"Update UTR":"Pay via UPI / Submit UTR"}</button><div class="upi-box" id="upi_${x.id}" hidden></div>`;
@@ -186,7 +281,7 @@ function renderTeacherLeaves(rs){
  }).join("");
 }
 
-/* ---------- Dynamic Gallery Manager (Admin) ---------- */
+/* ---------- Dynamic Gallery Manager (Principal/Developer) ---------- */
 async function galleryUI(el){
  el.innerHTML=`<div class="card"><h2>School photo gallery</h2><p class="mini">Upload campus or event photos here. They appear automatically in the Gallery slider on the homepage.</p><label>Select photos (one or more)<input type="file" id="gfiles" accept="image/*" multiple></label><label>Caption (optional)<input id="gcap" maxlength="120" placeholder="e.g. Annual Sports Day 2026"></label><button class="btn" id="gup">Upload to gallery</button><div class="msg" id="gm"></div></div><div class="card"><h2>Uploaded gallery photos</h2><div id="glist"><p class="mini">Loading…</p></div></div>`;
  const draw=async()=>{const{data,error}=await sb.from("gallery_photos").select("*").order("sort_order",{ascending:true}).order("created_at",{ascending:false});
@@ -218,7 +313,7 @@ async function galleryUI(el){
  };
 }
 
-/* ---------- Review Moderation (Admin) ---------- */
+/* ---------- Review Moderation (Principal/Developer) ---------- */
 async function reviewsModUI(el){
  el.innerHTML=`<div class="card"><h2>Review moderation</h2><p class="mini">New reviews submitted by parents wait here until you approve them.</p><div id="revmod"><p class="mini">Loading…</p></div></div>`;
  const draw=async()=>{const{data,error}=await sb.from("reviews").select("*").order("approved",{ascending:true}).order("created_at",{ascending:false});
@@ -256,7 +351,7 @@ async function addImpl(box,tab){const $=id=>box.querySelector("#"+id)||document.
  if(tab==="exams"){const rows=[];for(const ln of String(v.lines||"").split("\n").map(x=>x.trim()).filter(Boolean)){const[dt,sub,tm]=ln.split(",").map(x=>x.trim());let ds=dt;const m=/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/.exec(dt||"");if(m)ds=`${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
    if(!/^\d{4}-\d{2}-\d{2}$/.test(ds||"")||!sub){$("fm").className="msg error";$("fm").textContent="Check this line: "+ln+" (use: date, subject, time)";return}rows.push({class_name:v.class_name,exam:v.exam,exam_date:ds,subject:sub,exam_time:tm||null})}
   if(!rows.length){$("fm").className="msg error";$("fm").textContent="Add at least one line.";return}payload=rows}
- const{error}=await sb.from(T[tab].tb||tab).insert(payload);$("fm").className=error?"msg error":"msg ok";$("fm").textContent=error?error.message:"Saved.";if(!error){toast(tab==="complaints"?"Sent to the principal":"Saved");setTimeout(()=>{ctx(box);load(box)},400)}}
+ const{error}=await sb.from(T[tab].tb||tab).insert(payload);$("fm").className=error?"msg error":"msg ok";$("fm").textContent=error?error.message:"Saved.";if(!error){toast(tab==="complaints"?"Sent to the principal":"Saved");if((tab==="notices"||tab==="events")&&window.refreshPublicNews)window.refreshPublicNews();setTimeout(()=>{ctx(box);load(box)},400)}}
 const bulkAssignBox=()=>`<details class="addbox"><summary>Add many assignments at once</summary><div class="card"><p class="mini">One line for each: teacher Login ID, class, subject. Leave the subject empty (or write "class teacher") for a class teacher. Examples: <code>t.mishra, Class 5, class teacher</code> and <code>t.mishra, Class 6, Maths</code></p><textarea id="bal" rows="6"></textarea><button class="btn" data-bassign="1">Save all</button> <button class="btn ghost" type="button" data-cancel="1">Cancel</button><div class="msg" id="bam"></div></div></details>`;
 const bulkFeeBox=()=>`<details class="addbox"><summary>Add a fee to a whole class</summary><div class="card"><label>Class<select id="bfc"><option value="*">All classes</option>${CLASSES.map(c=>`<option>${esc(c)}</option>`).join("")}</select></label><label>Fee name<input id="bft" placeholder="e.g. Term 1"></label><label>Amount (Rs)<input id="bfa" type="number"></label><label>Due date<input id="bfd" type="date"></label><button class="btn" data-bfee="1">Add to every student</button> <button class="btn ghost" type="button" data-cancel="1">Cancel</button><div class="msg" id="bfm"></div></div></details>`;
 function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2400)}
@@ -268,6 +363,27 @@ const onClick=async e=>{const b=e.target.closest("button");if(!b)return;const d=
  if(d.ovcls!==undefined){const sec=b.closest("[data-sec]");if(sec&&sec.querySelector("#ac")){sec.querySelector("#ac").value=d.ovcls;if(sec.querySelector("#attOvDate")&&sec.querySelector("#ad"))sec.querySelector("#ad").value=sec.querySelector("#attOvDate").value;sec.querySelector("#ac").dispatchEvent(new Event("change"));sec.querySelector("#ac").scrollIntoView({behavior:"smooth",block:"center"})}return}
  const hd=e.target.closest(".sechead");if(hd){const body=hd.nextElementSibling;if(body.hidden)openSec(hd.dataset.open);else{body.hidden=true;body.innerHTML="";hd.parentNode.classList.remove("open")}return}
  const sec=e.target.closest("[data-sec]");if(!sec)return;ctx(sec);const tb=tab,TBL=T[tb]?(T[tb].tb||tb):tb,rl=()=>{ctx(sec);renderSec(sec)};
+
+ // Edit public notices & events (Principal/Developer)
+ if(d.editn!==undefined){
+  const r=(sec._rows||[]).find(x=>String(x.id)===String(d.editn));if(!r)return;
+  const nt=prompt("Edit notice title:",r.title||"");if(nt===null||!nt.trim())return;
+  const nb=prompt("Edit notice message:",r.body||"");if(nb===null||!nb.trim())return;
+  const{error}=await sb.from("notices").update({title:nt.trim(),body:nb.trim()}).eq("id",r.id);
+  if(error){alert(error.message);return}
+  toast("Notice updated");if(window.refreshPublicNews)window.refreshPublicNews();rl();return;
+ }
+ if(d.edite!==undefined){
+  const r=(sec._rows||[]).find(x=>String(x.id)===String(d.edite));if(!r)return;
+  const et=prompt("Edit event title:",r.title||"");if(et===null||!et.trim())return;
+  const ed=prompt("Edit event date (YYYY-MM-DD):",r.event_date||today());if(ed===null||!/^\d{4}-\d{2}-\d{2}$/.test(ed.trim()))return;
+  const eb=prompt("Edit event details:",r.details||"");if(eb===null)return;
+  const{error}=await sb.from("events").update({title:et.trim(),event_date:ed.trim(),details:eb.trim()||null}).eq("id",r.id);
+  if(error){alert(error.message);return}
+  toast("Event updated");if(window.refreshPublicNews)window.refreshPublicNews();rl();return;
+ }
+ // Fee timeliness filter
+ if(d.feefilt!==undefined){FEE_FILT=d.feefilt;rl();return}
 
  // Calendar month navigation
  if(d.calnav!==undefined){CAL_M+=Number(d.calnav);if(CAL_M<0){CAL_M=11;CAL_Y--}if(CAL_M>11){CAL_M=0;CAL_Y++}renderStudentCal(sec);return}
@@ -348,7 +464,7 @@ const onClick=async e=>{const b=e.target.closest("button");if(!b)return;const d=
   m.className="msg "+(bad.length?"error":"ok");m.textContent=`Created ${ok.length} accounts.`+(bad.length?` ${bad.length} failed.`:"");
   if(ok.length){
    out.innerHTML=`<p><button class="btn small" data-dlcreds="1">Download Login Credentials CSV</button></p>`+ok.slice(0,10).map(credCard).join("")+(ok.length>10?`<p class="mini">Showing first 10 cards above. Download the CSV for all ${ok.length} logins.</p>`:"");
-   await refreshPeople();renderPeople(sec);
+   await refreshPeople();if(sec.querySelector("#plist"))renderPeople(sec);studentList(sec);
   }
   return;
  }
@@ -440,7 +556,7 @@ const onClick=async e=>{const b=e.target.closest("button");if(!b)return;const d=
  if(d.go){if(d.go==="diary"||d.go==="myremarks")try{localStorage.setItem("vts-remark-seen",new Date().toISOString())}catch(x){}goto(d.go);return}
  if(d.seen){try{localStorage.setItem("vts-remark-seen",new Date().toISOString())}catch(x){}home(sec);return}
  if(d.ph){pickPhoto(d.ph,async p=>{await sb.from("profiles").update({photo_path:p}).eq("id",d.ph);rl()});return}
- if(d.del&&confirm("Delete this?")){await sb.from(TBL).delete().eq("id",d.del);rl()}
+ if(d.del&&confirm("Delete this?")){await sb.from(TBL).delete().eq("id",d.del);if((tb==="notices"||tb==="events")&&window.refreshPublicNews)window.refreshPublicNews();rl()}
  if(d.pay){await sb.from("fees").update({paid:true,paid_on:today(),receipt_no:"R"+Date.now().toString().slice(-8)}).eq("id",d.pay);toast("Marked paid");rl()}
  if(d.rc){const x=(sec._rows||[]).find(r=>r.id==d.rc);printDoc("receipt",{student:x.profiles||{},fee:x})}
  if(d.rcard&&REP[d.rcard]){const r=REP[d.rcard],[st]=await withPhotos([r.student]);printDoc("report",{...r,student:st})}
@@ -461,12 +577,17 @@ const onChange=async e=>{
 ["main","annBox","evBoxM","topBoxM"].forEach(id=>{const x=document.getElementById(id);if(x){x.onclick=onClick;x.onchange=onChange;x.oninput=onInput}});
 
 function can(c,s){return asg.some(a=>a.class_name===c&&(a.is_class_teacher||String(a.subject||"").toLowerCase()===String(s||"").toLowerCase()))}
-function mayDel(r){if(admin)return true;if(!isT)return false;if(tab==="notices")return r.author_id===me.id;if(tab==="timetable"||tab==="toppers"||tab==="exams")return ctCls.includes(r.class_name);
+function mayDel(r){
+ if(admin)return true;
+ if(isOffice)return !["notices","events","assign","tremarks","complaints","tleaves"].includes(tab);
+ if(!isT)return false;
+ if(tab==="notices")return r.author_id===me.id;
+ if(tab==="timetable"||tab==="toppers"||tab==="exams")return ctCls.includes(r.class_name);
  const c=r.profiles?.class_name;return tab==="results"?ctCls.includes(c):tab==="diary"?myCls.includes(c):false}
 function scope(){const base=admin?[...(tab==="notices"?[{l:"Whole school",c:"all",s:null}]:[]),...CLASSES.map(c=>({l:c,c,s:null}))]:[...ctCls.map(c=>({l:c+" · any subject (class teacher)",c,s:null})),...subj.map(x=>({l:x.class_name+" · "+x.subject,c:x.class_name,s:x.subject}))];
  return tab==="notices"&&base.length?[...base,{l:"A specific student…",c:"@student",s:null}]:base}
-function clsOpts(){return admin?CLASSES:(tab==="timetable"||tab==="toppers"||tab==="exams"?ctCls:myCls)}
-function canAdd(k){const t=T[k];if(k==="complaints")return !staff;if(admin)return !!t.f;if(!isT)return false;
+function clsOpts(){return mgr?CLASSES:(tab==="timetable"||tab==="toppers"||tab==="exams"?ctCls:myCls)}
+function canAdd(k){const t=T[k];if(k==="complaints")return !staff;if(admin)return !!t.f;if(isOffice)return ["timetable","exams","fees","results","diary","transport","toppers","ptm"].includes(k);if(!isT)return false;
  return({notices:scope().length>0,timetable:ctCls.length>0,diary:myCls.length>0,results:ctCls.length>0,exams:ctCls.length>0,toppers:ctCls.length>0})[k]||false}
 
 /* ---------- Class-wise Attendance Percentage Helper ---------- */
@@ -502,7 +623,7 @@ async function home(el){
  const bannerFor=(rm,go)=>{const seen=(()=>{try{return localStorage.getItem("vts-remark-seen")||""}catch(e){return""}})(),fresh=rm.filter(r=>r.created_at>seen);return fresh.length?`<div class="alertbar"><div><b>New remark from ${esc(fresh[0].teacher_name||"the teacher")}</b><br><span>${esc(fresh[0].note)}</span></div><div><button class="btn small" data-go="${go}">Read</button> <button class="btn small ghost" data-seen="1">Dismiss</button></div></div>`:""};
  const card=(h,b,go,cls="")=>`<div class="card ${cls}"><h2>${h}</h2>${b}${go?`<p><button class="btn small" data-go="${go}">Open</button></p>`:""}</div>`,list=(a,f)=>a.length?a.map(f).join(""):'<p class="mini">Nothing yet.</p>';
  const pt=(await g("ptm_dates","ptm_date",1)).filter(x=>x.ptm_date>=today())[0],
-  ptmCard=card("Next PTM",pt?`<p><b>${fmt(pt.ptm_date)}${pt.ptm_time?", "+esc(pt.ptm_time):""}</b><br><small>${pt.class_name==="all"?"All classes":esc(pt.class_name)}${pt.note?" · "+esc(pt.note):""}</small></p>`:'<p class="mini">No meeting scheduled yet.</p>',admin?"ptm":"");
+  ptmCard=card("Next PTM",pt?`<p><b>${fmt(pt.ptm_date)}${pt.ptm_time?", "+esc(pt.ptm_time):""}</b><br><small>${pt.class_name==="all"?"All classes":esc(pt.class_name)}${pt.note?" · "+esc(pt.note):""}</small></p>`:'<p class="mini">No meeting scheduled yet.</p>',mgr?"ptm":"");
  let c="",top="";
  if(!staff){const[at,fe,tt,rm]=await Promise.all([g("attendance","on_date",0,120),g("fees","due_date",1),g("timetable","period",1),g("diary","created_at",0,5)]);
   const p=at.filter(x=>x.present).length,due=fe.filter(x=>!x.paid),dn=DAYS[(new Date().getDay()+6)%7],td=tt.filter(x=>x.day===dn),row=at.find(x=>x.on_date===today());
@@ -516,14 +637,29 @@ async function home(el){
   c=card("Your classes",list(asg,a=>`<p><b>${esc(a.class_name)}</b><br><small>${a.is_class_teacher?"Class teacher (all subjects)":"Subject teacher: "+esc(a.subject)}</small></p>`)+(asg.length?"":'<p class="mini">Ask the principal to assign your classes.</p>'))
    +(ctCls.length?card("Attendance","<p>Mark today's attendance for your class.</p>","attendance"):"")+card("Leave requests","<p>Apply for leave or check approval status.</p>","tleaves")+ptmCard}
  else{
-  const[ad,fe,cm,attToday,tlv]=await Promise.all([g("admissions"),g("fees"),g("complaints"),sb.from("attendance").select("student_id,present").eq("on_date",today()).then(r=>r.data||[]),sb.from("teacher_leaves").select("id,status").eq("status","pending").then(r=>r.data||[])]);
+  const[ad,fe,attToday,cm,tlv]=await Promise.all([
+   g("admissions"),g("fees"),
+   sb.from("attendance").select("student_id,present").eq("on_date",today()).then(r=>r.data||[]),
+   admin?g("complaints"):Promise.resolve([]),
+   admin?sb.from("teacher_leaves").select("id,status").eq("status","pending").then(r=>r.data||[]):Promise.resolve([])
+  ]);
   const stats=buildClassAttStats(attToday);
+  const unpaid=fe.filter(x=>!x.paid);
+  const unpaidAmt=unpaid.reduce((s,x)=>s+Number(x.amount||0),0);
+  const unpaidStu=new Set(unpaid.map(x=>x.student_id)).size;
+  const utrWait=unpaid.filter(x=>x.utr_no).length;
+  const {onTime,late,overdue}=classifyFees(fe);
+  const denom=onTime.length+late.length+overdue.length,onPct=denom?Math.round((onTime.length/denom)*100):0;
+  const months=monthlyFeeStats(fe).filter(m=>m.pct!==null);
+  const best=months.length?months.reduce((a,b)=>b.pct>a.pct?b:a):null;
+
   c=card("Today's attendance",renderClassAttHTML(stats,false),"attendance")
+   +card("Fees unpaid",`<div class="big ${unpaid.length?"errc":"okc"}">₹${unpaidAmt.toLocaleString("en-IN")}</div><p class="mini"><b>${unpaid.length}</b> unpaid fee${unpaid.length===1?"":"s"} · <b>${unpaidStu}</b> student${unpaidStu===1?"":"s"}</p>${utrWait?`<p class="mini"><b>${utrWait}</b> UTR waiting verification</p>`:""}`,"fees")
+   +(admin?card("Fee timeliness",`<div class="big ${onPct>=75?"okc":"errc"}">${denom?onPct+"%":"—"}</div><p class="mini">paid on time (${onTime.length} on time, ${late.length} late, ${overdue.length} overdue)</p>${best?`<p class="mini">Best month: <b>${new Date(best.m+"-01").toLocaleDateString("en-IN",{month:"short",year:"numeric"})} (${best.pct}%)</b></p>`:""}`,"fees"):"")
    +card("Students",`<div class="big">${students.length}</div><p class="mini">in ${new Set(students.filter(x=>x.class_name&&x.class_name!=="Graduated").map(x=>x.class_name)).size} classes</p>`,"roster")
-   +card("Teacher leaves",`<div class="big">${tlv.length}</div><p class="mini">pending approval</p>`,"tleaves")
+   +(admin?card("Teacher leaves",`<div class="big">${tlv.length}</div><p class="mini">pending approval</p>`,"tleaves"):"")
    +card("New applications",`<div class="big">${ad.filter(x=>x.status==="new").length}</div>`,"admissions")
-   +card("New complaints",`<div class="big">${cm.filter(x=>x.status==="new").length}</div>`,"complaints")
-   +card("Fees unpaid",`<div class="big">${fe.filter(x=>!x.paid).length}</div><p class="mini">${fe.filter(x=>!x.paid&&x.utr_no).length} UTR waiting verification</p>`,"fees")
+   +(admin?card("New complaints",`<div class="big">${cm.filter(x=>x.status==="new").length}</div>`,"complaints"):"")
    +ptmCard}
  el.innerHTML=top+`<div class="dash">${c}</div>`}
 
@@ -586,11 +722,11 @@ async function attend(el){const $=id=>el.querySelector("#"+id)||document.getElem
   el.innerHTML=`<div class="card"><h2>My attendance</h2><div class="stat"><b>${a.length?Math.round(p/a.length*100):0}%</b>present</div><div class="stat"><b>${a.length-p}</b>absent days</div><div id="stCal"></div></div><div class="card"><h3>Recent history</h3><table><tr><th>Date</th><th>Status</th></tr>${a.slice(0,30).map(x=>`<tr><td>${fmt(x.on_date)}</td><td><span class="badge ${x.present?"g":"r"}">${x.present?"Present":"Absent"}</span></td></tr>`).join("")}</table></div>`;
   renderStudentCal(el);return}
 
- const ovHTML=admin?`<div class="card"><h2>Daily attendance by class</h2><p class="mini">Tap a class to jump directly to marking its attendance.</p><label>Date<input id="attOvDate" type="date" value="${ATT_DATE||today()}"></label><div id="attOv"><p class="mini">Loading…</p></div></div>`:"";
- el.innerHTML=ovHTML+`<div class="card"><h2>Mark attendance</h2><label>Class<select id="ac">${(admin?CLASSES:ctCls).map(c=>`<option>${esc(c)}</option>`).join("")}</select></label><label>Date<input id="ad" type="date" value="${ATT_DATE||today()}"></label><div id="al"></div><button class="btn" id="as">Save attendance</button><div class="msg" id="am"></div><div id="absBox"></div></div>`;
+ const ovHTML=mgr?`<div class="card"><h2>Daily attendance by class</h2><p class="mini">Tap a class to jump directly to marking its attendance.</p><label>Date<input id="attOvDate" type="date" value="${ATT_DATE||today()}"></label><div id="attOv"><p class="mini">Loading…</p></div></div>`:"";
+ el.innerHTML=ovHTML+`<div class="card"><h2>Mark attendance</h2><label>Class<select id="ac">${(mgr?CLASSES:ctCls).map(c=>`<option>${esc(c)}</option>`).join("")}</select></label><label>Date<input id="ad" type="date" value="${ATT_DATE||today()}"></label><div id="al"></div><button class="btn" id="as">Save attendance</button><div class="msg" id="am"></div><div id="absBox"></div></div>`;
 
  const drawOverview=async()=>{
-  if(!admin||!$("attOv"))return;
+  if(!mgr||!$("attOv"))return;
   const dt=$("attOvDate").value||today();ATT_DATE=dt;
   const{data}=await sb.from("attendance").select("student_id,present").eq("on_date",dt);
   $("attOv").innerHTML=renderClassAttHTML(buildClassAttStats(data||[]),true);
@@ -602,7 +738,7 @@ async function attend(el){const $=id=>el.querySelector("#"+id)||document.getElem
   $("al").innerHTML=l.length?`<table><tr><th>Roll</th><th>Student</th><th>Present</th></tr>${l.map(s=>`<tr><td>${s.roll_no||""}</td><td>${esc(s.full_name)}</td><td><input type="checkbox" data-s="${s.id}" ${m[s.id]===false?"":"checked"}></td></tr>`).join("")}</table>`:"<p class='mini'>No students in this class yet.</p>";
   $("absBox").innerHTML="";
  };
- if(admin&&$("attOvDate")){$("attOvDate").onchange=drawOverview;drawOverview()}
+ if(mgr&&$("attOvDate")){$("attOvDate").onchange=drawOverview;drawOverview()}
  $("ac").onchange=$("ad").onchange=draw;draw();
  $("as").onclick=async()=>{
   const dt=$("ad").value,checks=[...el.querySelectorAll("[data-s]")];
@@ -612,7 +748,7 @@ async function attend(el){const $=id=>el.querySelector("#"+id)||document.getElem
   $("am").className=error?"msg error":"msg ok";$("am").textContent=error?error.message:"Attendance saved.";
   if(error)return;
   toast("Attendance saved");
-  if(admin&&$("attOvDate")&&$("attOvDate").value===dt)drawOverview();
+  if(mgr&&$("attOvDate")&&$("attOvDate").value===dt)drawOverview();
   const absIds=checks.filter(c=>!c.checked).map(c=>c.dataset.s);
   const absList=students.filter(s=>absIds.includes(s.id));
   window._lastAbsent=absList;
@@ -630,7 +766,7 @@ async function docsUI(el){const $=id=>el.querySelector("#"+id)||document.getElem
  const ex=(await sb.from("exam_schedule").select("*").order("exam_date")).data||[],dl=`<datalist id="exl">${[...new Set(ex.map(x=>x.exam))].map(n=>`<option value="${esc(n)}">`).join("")}</datalist>`;
  if(!staff){el.innerHTML=`<div class="card"><h2>Print documents</h2><p class="mini">Report cards are under Results. Fee receipts are under Fees.</p><button class="btn small" id="pid">Print ID card</button><label>Exam for the admit card<input id="pex" list="exl" placeholder="Leave empty to use the next exam">${dl}</label><button class="btn small" id="pad">Print admit card</button></div>`;
   $("pid").onclick=async()=>printDoc("id",await withPhotos([me]));$("pad").onclick=async()=>printDoc("admit",{students:await withPhotos([me]),exam:$("pex").value.trim(),schedule:ex});return}
- const cl=admin?CLASSES:ctCls,canClass=admin||ctCls.length>0;
+ const cl=mgr?CLASSES:ctCls,canClass=mgr||ctCls.length>0;
  el.innerHTML=`<div class="card"><h2>My ID card</h2><button class="btn small" id="pme">Print my ID card</button></div>`+(canClass?`<div class="card"><h2>Print for a whole class</h2><label>Class<select id="pcl">${cl.map(c=>`<option>${esc(c)}</option>`).join("")}</select></label><label>Exam (for admit cards)<input id="pex" list="exl" placeholder="Leave empty to use the next exam">${dl}</label><button class="btn small" id="pid">Print ID cards</button> <button class="btn small" id="pad">Print admit cards</button><div class="msg" id="pm"></div></div>`:"");
  $("pme").onclick=async()=>printDoc("id",await withPhotos([{...me,extra:ctCls.length?"Class teacher, "+ctCls.join(", "):""}]));
  if(canClass){const pick=()=>students.filter(x=>x.class_name===$("pcl").value),go=async k=>{const l=pick();if(!l.length){$("pm").className="msg error";$("pm").textContent="No students in this class yet.";return}$("pm").textContent="";const w=await withPhotos(l);k==="id"?printDoc("id",w):printDoc("admit",{students:w,exam:$("pex").value.trim(),schedule:ex})};
@@ -654,9 +790,11 @@ const addTeacherCard=()=>`<div class="card"><h2>Add a teacher</h2><p class="mini
 const bulkImportCard=()=>`<details class="addbox"><summary>Bulk CSV student import</summary><div class="card"><p class="mini">Upload a CSV file or paste one student per line: <code>Name, Class, Roll, Phone</code> (phone and roll are optional).</p><p><button type="button" class="btn small ghost" data-csvtpl="1">Download sample CSV</button></p><label>Choose CSV file (optional)<input type="file" id="bcsv_file" accept=".csv,text/csv,text/plain"></label><label>Or paste student list<textarea id="bcsv_txt" rows="5" placeholder="Aarav Sahoo, Class 5, 1, 9876543210&#10;Meera Das, Class 5, 2, 9876543211"></textarea></label><button type="button" class="btn" data-bulkimp="1">Import students</button><div class="msg" id="bcsv_m"></div><div id="bcsv_out"></div></div></details>`;
 const promoteClassCard=()=>`<details class="addbox"><summary>End-of-year class promotion</summary><div class="card"><p class="mini">Move every student from one class to the next class while keeping their Login IDs and passwords.</p><div class="row2"><label>From class<select id="pr_from">${CLASSES.map(c=>`<option>${esc(c)}</option>`).join("")}</select></label><label>Promote to<select id="pr_to">${CLASSES.map((c,i)=>`<option ${i===1?"selected":""}>${esc(c)}</option>`).join("")}<option value="Graduated">Graduated (Alumni)</option></select></label></div><button type="button" class="btn warn" data-promote="1">Promote class</button><div class="msg" id="pr_m"></div></div></details>`;
 
-function studentList(sec){const box=sec.querySelector("#stl");if(!box)return;const cl=admin?CLASSES:ctCls,L=students.filter(x=>cl.includes(x.class_name)).sort((a,b)=>CLASSES.indexOf(a.class_name)-CLASSES.indexOf(b.class_name)||(a.roll_no||9999)-(b.roll_no||9999)||a.full_name.localeCompare(b.full_name));
+function studentList(sec){const box=sec.querySelector("#stl");if(!box)return;const cl=mgr?CLASSES:ctCls,L=students.filter(x=>cl.includes(x.class_name)).sort((a,b)=>CLASSES.indexOf(a.class_name)-CLASSES.indexOf(b.class_name)||(a.roll_no||9999)-(b.roll_no||9999)||a.full_name.localeCompare(b.full_name));
  box.innerHTML=L.length?`<div style="overflow-x:auto"><table><tr><th>Roll</th><th>Name</th><th>Class</th><th>Login ID</th><th></th></tr>${L.map(x=>`<tr><td>${x.roll_no||""}</td><td><span class="av sm" data-photo="${esc(x.photo_path||"")}">${esc((x.full_name||"?").trim()[0])}</span> ${esc(x.full_name)}</td><td>${esc(x.class_name||"")}</td><td>${esc(x.login_id||"")}</td><td><button class="btn small" data-rst="${x.id}">New password</button></td></tr>`).join("")}</table></div>`:'<p class="mini">No students added yet. Use the box above to add the first one.</p>';hydratePhotos(box)}
 function mystudentsUI(el){el.innerHTML=addStudentCard(ctCls)+'<div class="card"><h2>My students</h2><div id="stl"></div></div>';studentList(el)}
+async function studentsAdminUI(el){await refreshPeople();el.innerHTML=addStudentCard(CLASSES)+bulkImportCard()+'<div class="card"><h2>All students</h2><div id="stl"></div></div>';studentList(el)}
+
 function openCred(p,after){const g=id=>document.getElementById(id),m=g("credAsk"),msg=(t,ok)=>{g("credMsg").className="msg "+(ok?"ok":"error");g("credMsg").textContent=t};
  m.hidden=false;g("credT").textContent="Login details: "+(p.full_name||"");g("credId").value=p.login_id||"";g("credPw").value="";g("credMsg").textContent="";g("credOut").innerHTML="";
  g("credGen").onclick=()=>{g("credPw").value=genPw()};g("credClose").onclick=()=>{m.hidden=true;if(after)after()};
@@ -674,7 +812,7 @@ function photosUI(el){const $=id=>el.querySelector("#"+id)||document.getElementB
    try{const blob=await shrink(f,480),path=`${p.id}/photo.jpg`,u=await sb.storage.from("avatars").upload(path,blob,{upsert:true,contentType:"image/jpeg"});if(u.error)throw u.error;const r=await sb.from("profiles").update({photo_path:path}).eq("id",p.id);if(r.error)throw r.error;delete PH[path];p.photo_path=path;ok++}catch(e){miss.push(f.name+" (failed)")}}
   m.className="msg "+(miss.length?"error":"ok");m.textContent=`Uploaded ${ok} of ${fs.length}.`+(miss.length?" No match or failed: "+miss.join(", "):"")}}
 async function people(el){await refreshPeople();el.innerHTML=addStudentCard(CLASSES)+addTeacherCard()+bulkImportCard()+promoteClassCard()+'<div class="card" id="plist"></div>';renderPeople(el)}
-function renderPeople(el){const R=dev?["student","teacher","principal","developer"]:["student","teacher","principal"],box=el.querySelector("#plist");if(!box)return;
+function renderPeople(el){const R=dev?["student","teacher","admin","principal","developer"]:["student","teacher","admin","principal"],box=el.querySelector("#plist");if(!box)return;
  box.innerHTML=`<h2>People (${ALLP.length})</h2><p class="mini">Change a role or class, add a photo, or set someone's Login ID and password.</p><div style="overflow-x:auto"><table><tr><th>Name</th><th>Login ID</th><th>Role</th><th>Class</th><th>Phone</th><th></th></tr>${ALLP.map(u=>`<tr><td><span class="av sm" data-photo="${esc(u.photo_path||"")}">${esc((u.full_name||"?").trim()[0])}</span> ${esc(u.full_name)}</td><td>${esc(u.login_id||"")}</td><td><select data-u="${u.id}" data-k="role">${R.concat(R.includes(u.role)?[]:[u.role]).map(r=>`<option ${r===u.role?"selected":""}>${r}</option>`).join("")}</select></td><td><select data-u="${u.id}" data-k="class_name"><option value="">-</option>${CLASSES.map(c=>`<option ${c===u.class_name?"selected":""}>${esc(c)}</option>`).join("")}<option value="Graduated" ${u.class_name==="Graduated"?"selected":""}>Graduated</option></select></td><td>${esc(u.phone||"")}</td><td><button class="btn small" data-ph="${u.id}">Photo</button> ${u.role==="developer"&&!dev?"":`<button class="btn small" data-cred="${u.id}">Login &amp; password</button>`}</td></tr>`).join("")}</table></div>`;hydratePhotos(box)}
 const TB=["teacher_assignments","profiles","admissions","ptm_dates","notices","events","timetable","attendance","diary","fees","results","transport","toppers","teacher_leaves","gallery_photos","reviews","school_settings"];
 function devData(el){const $=id=>el.querySelector("#"+id)||document.getElementById(id);el.innerHTML=`<div class="card"><h2>Developer console</h2><p>Raw view of every table. Deleting here is permanent.</p><select id="dt">${TB.map(t=>`<option>${t}</option>`).join("")}</select><button class="btn small" id="dx">Export JSON</button><div id="dr"></div></div>`;$("dt").onchange=()=>{CUR=el;devDraw()};
