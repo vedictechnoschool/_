@@ -83,6 +83,14 @@ drop policy if exists "manager student notices" on notices;
 create policy "manager student notices" on notices for insert to authenticated
   with check (is_manager() and student_id is not null and audience <> 'all');
 
+-- 0b. Student ID card / profile details
+alter table profiles
+  add column if not exists admission_no text,
+  add column if not exists blood_group text,
+  add column if not exists dob date,
+  add column if not exists parent_name text,
+  add column if not exists address text;
+
 -- 1. Reviews moderation table (Principal/Developer only)
 create table if not exists reviews (
   id bigint generated always as identity primary key,
