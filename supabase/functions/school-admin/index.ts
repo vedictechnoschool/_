@@ -1,4 +1,4 @@
-// School helper (version 3): creates student/teacher accounts with random login IDs and passwords,
+// School helper (version 4): creates student/teacher accounts (single or bulk CSV), promotes classes,
 // changes login details, and sends WhatsApp/SMS alerts. The service_role key stays here, never in the website.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -7,6 +7,7 @@ const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: 
 // Login IDs become ID@LOGIN_DOMAIN. Must match LOGIN_DOMAIN in supabase-client.js.
 const LOGIN_DOMAIN = "login.vedictechno.school";
 const CLASSES = ["Pre-Nursery", "Nursery", "LKG", "UKG", ...Array.from({ length: 10 }, (_, i) => `Class ${i + 1}`)];
+const PROMOTE_TARGETS = [...CLASSES, "Graduated"];
 const ID_CH = "abcdefghjkmnpqrstuvwxyz23456789";
 const PW_CH = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const rnd = (n: number, set: string) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => set[x % set.length]).join("");
@@ -14,7 +15,7 @@ const rnd = (n: number, set: string) => Array.from(crypto.getRandomValues(new Ui
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const b = await req.json().catch(() => ({}));
-  if (b.action === "ping") return json({ ok: true, version: 3 });
+  if (b.action === "ping") return json({ ok: true, version: 4 });
 
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data: { user } } = await db.auth.getUser((req.headers.get("Authorization") || "").replace("Bearer ", ""));
@@ -52,6 +53,41 @@ Deno.serve(async (req) => {
       if (b.roll && !(roll! >= 1 && roll! <= 9999)) return json({ error: "Roll number must be a number." });
       const r = await make(name, "student", { class_name: c, roll_no: roll, phone: String(b.phone || "").trim() || null });
       return json({ ...r, name, class_name: c, roll, phone: b.phone || null });
+    }
+    if (b.action === "bulk_add_students") {
+      if (!admin) return json({ error: "Only the principal or developer can bulk-import students." }, 403);
+      const list = Array.isArray(b.students) ? b.students.slice(0, 150) : [];
+      if (!list.length) return json({ error: "No students provided." });
+      const created: unknown[] = [], failed: unknown[] = [];
+      for (const s of list) {
+        const name = String(s?.name || "").trim(), c = String(s?.class_name || "");
+        const roll = s?.roll ? Math.floor(Number(s.roll)) : null;
+        const phone = String(s?.phone || "").trim() || null;
+        if (name.length < 2 || !CLASSES.includes(c)) {
+          failed.push({ name: name || "(blank)", class_name: c, error: "Invalid name or class" });
+          continue;
+        }
+        try {
+          const r = await make(name, "student", { class_name: c, roll_no: roll && roll >= 1 && roll <= 9999 ? roll : null, phone });
+          created.push({ ...r, name, class_name: c, roll, phone });
+        } catch (err) {
+          failed.push({ name, class_name: c, error: (err as Error).message });
+        }
+      }
+      return json({ created, failed });
+    }
+    if (b.action === "promote_class") {
+      if (!admin) return json({ error: "Only the principal or developer can promote classes." }, 403);
+      const from = String(b.from_class || ""), to = String(b.to_class || "");
+      if (!CLASSES.includes(from) || !PROMOTE_TARGETS.includes(to) || from === to) {
+        return json({ error: "Choose valid source and target classes." });
+      }
+      const { data: rows, error: selErr } = await db.from("profiles").select("id").eq("role", "student").eq("class_name", from);
+      if (selErr) return json({ error: selErr.message });
+      if (!rows?.length) return json({ error: `No students found in ${from}.` });
+      const { error: upErr } = await db.from("profiles").update({ class_name: to }).eq("role", "student").eq("class_name", from);
+      if (upErr) return json({ error: upErr.message });
+      return json({ promoted: rows.length, from_class: from, to_class: to });
     }
     if (b.action === "add_teacher") {
       if (!admin) return json({ error: "Only the principal or developer can add teachers." }, 403);

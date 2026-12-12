@@ -21,20 +21,16 @@ body.app{font-family:Poppins,'Noto Sans Devanagari','Noto Sans Oriya',system-ui,
 .pane{display:flex;flex-direction:column;justify-content:center;padding:32px 6vw}.pane .card{max-width:440px;width:100%;margin:0 auto 18px}
 @media(max-width:800px){.split{grid-template-columns:1fr}.side{padding:26px;min-height:240px}.pane{padding:20px 14px 40px}}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script></head>
-<body class="app"><script src="demo.js"></script><script src="supabase-client.js"></script><script src="i18n.js"></script><script src="shell.js"></script>
+<body class="app"><script src="supabase-client.js"></script><script src="i18n.js"></script><script src="shell.js"></script>
 <script>sb.auth.getSession().then(function(r){if(r.data&&r.data.session)location.replace("index.html")}).catch(function(){});</script>
 <main class="split"><section class="side"><div><img class="side-logo" src="logo.jpeg" alt=""><h1 data-i18n="side_h">Welcome back</h1><p data-i18n="side_p">Notices, attendance, fees, homework and results for every family, in one place.</p></div></section>
 <section class="pane"><div class="card"><h1 data-i18n="login_title">School login</h1><p data-i18n="login_intro">Parents and students use the login the school gave them. Teachers use theirs.</p>
 <label for="lid" data-i18n="login_id">Login ID</label><input id="lid" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
 <label for="pw" data-i18n="password">Password</label><input id="pw" type="password" autocomplete="current-password">
-<button class="btn" id="go" data-i18n="login_btn">Log in</button><div class="msg" id="msg" role="alert"></div></div>
-<div class="card" id="demo" hidden><h2>Preview the portal</h2><p>Demo mode: sample data, stored only in this browser. Tap a role to fill the login.</p><div class="tabs" id="dchips"></div><p><a href="#" id="rsd">Reset demo data</a></p></div></section></main>
+<button class="btn" id="go" data-i18n="login_btn">Log in</button><div class="msg" id="msg" role="alert"></div></div></section></main>
 <script>
 async function login(){const m=document.getElementById("msg");m.className="msg";m.textContent="";
 const{error}=await sb.auth.signInWithPassword({email:toEmail(lid.value),password:pw.value});
 if(error){m.className="msg error";m.textContent="Wrong login ID or password. Ask the school office for help.";return}location.href="index.html"}
-if(DEMO_MODE&&location.search.includes("demo")){sessionStorage.setItem("vts-preview","1");demo.hidden=false;const R=[["Student","student","Student@123"],["Class teacher","teacher","Teacher@123"],["Subject teacher","subject","Subject@123"],["Principal","principal","Principal@123"],["Developer","developer","Developer@123"]];
-dchips.innerHTML=R.map((r,i)=>`<button class="tab" data-i="${i}">${r[0]}</button>`).join("");dchips.onclick=e=>{const b=e.target.closest("[data-i]");if(b){lid.value=R[b.dataset.i][1];pw.value=R[b.dataset.i][2];login()}}}
-document.getElementById("rsd").onclick=e=>{e.preventDefault();resetDemo();location.reload()};
 go.onclick=login;pw.onkeydown=e=>{if(e.key==="Enter")login()};
 </script></body></html>
