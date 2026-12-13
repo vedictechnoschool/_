@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /login.html
+Disallow: /sql/
+Disallow: /supabase/
+Disallow: /SETUP.md
+
+Sitemap: https://vedictechnoschool.co.in/sitemap.xml

@@ -745,15 +745,27 @@ async function pushOn(){
 function startApkNotifPoller(){
  if(!hasApk()||window._apkPoller)return;
  const KEY="vts-apk-seen-"+(me?me.id:"");
+ const q=p=>Promise.resolve(p).then(r=>r.data||[]).catch(()=>[]);
  const poll=async()=>{
   try{
    if(!window.VtsAndroid.hasNotifPerm())return;
    const since=localStorage.getItem(KEY)||new Date(Date.now()-864e5).toISOString();
-   const[{data:ns},{data:rm}]=await Promise.all([
-    sb.from("notices").select("id,title,body,created_at").gt("created_at",since).order("created_at",{ascending:false}).limit(3),
-    sb.from("diary").select("id,teacher_name,note,created_at").gt("created_at",since).order("created_at",{ascending:false}).limit(3)
+   const[ns,rm,cw,db,gp,pl]=await Promise.all([
+    q(sb.from("notices").select("id,title,body,created_at").gt("created_at",since).order("created_at",{ascending:false}).limit(3)),
+    q(sb.from("diary").select("id,teacher_name,note,created_at").gt("created_at",since).order("created_at",{ascending:false}).limit(3)),
+    q(sb.from("classwork").select("id,work_type,subject,title,created_at").gt("created_at",since).order("created_at",{ascending:false}).limit(3)),
+    !staff?q(sb.from("student_doubts").select("id,subject,reply,replied_at").eq("status","answered").gt("replied_at",since).limit(3)):q(sb.from("student_doubts").select("id,student_name,subject,question,created_at").eq("status","open").gt("created_at",since).limit(3)),
+    q(sb.from("gate_passes").select("id,student_name,status,pass_code,created_at").gt("created_at",since).limit(3)),
+    q(sb.from("school_polls").select("id,kind,title,created_at").gt("created_at",since).order("created_at",{ascending:false}).limit(3))
    ]);
-   const items=[...(ns||[]).map(n=>({t:"Notice: "+n.title,b:n.body,c:n.created_at})),...(rm||[]).map(r=>({t:"Remark from "+(r.teacher_name||"Teacher"),b:r.note,c:r.created_at}))];
+   const items=[
+    ...ns.map(n=>({t:"Notice: "+n.title,b:n.body,c:n.created_at})),
+    ...rm.map(r=>({t:"Remark from "+(r.teacher_name||"Teacher"),b:r.note,c:r.created_at})),
+    ...cw.map(x=>({t:`${x.work_type}: ${x.subject}`,b:x.title,c:x.created_at})),
+    ...db.map(x=>!staff?{t:"Doubt answered: "+x.subject,b:x.reply,c:x.replied_at}:{t:`New doubt (${x.subject})`,b:`${x.student_name}: ${x.question}`,c:x.created_at}),
+    ...gp.map(x=>({t:`Gate pass ${x.status}`,b:`${x.student_name||""}${x.pass_code?" · Code "+x.pass_code:""}`,c:x.created_at})),
+    ...pl.map(x=>({t:x.kind==="consent"?"Consent Form":"School Poll",b:x.title,c:x.created_at}))
+   ].filter(x=>x.c);
    if(items.length){
     items.sort((a,b)=>a.c.localeCompare(b.c));
     items.forEach(x=>window.VtsAndroid.notify(x.t,String(x.b||"").slice(0,140)));
