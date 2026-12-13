@@ -19,7 +19,7 @@ self.addEventListener("fetch", e => {
   if (url.origin !== location.origin) return;
   e.respondWith(
     fetch(e.request).then(res => {
-      if (res && res.status === 200 && !url.pathname.endsWith(".apk")) {
+      if (res && res.status === 200 && !url.pathname.endsWith(".apk") && !url.pathname.endsWith("version.json")) {
         const copy = res.clone();
         caches.open(CACHE_NAME).then(c => c.put(e.request, copy)).catch(() => {});
       }

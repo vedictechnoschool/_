@@ -212,6 +212,10 @@
       </div>
       <nav class="erp-side-nav" id="sideNav"></nav>
       <div class="erp-side-foot">
+        <button type="button" class="snav-btn" id="sideUpdate">
+          <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+          <span>Check Update (<span class="apk-ver">v1.8</span>)</span>
+        </button>
         <button type="button" class="snav-btn" id="sideLogout">
           <svg viewBox="0 0 24 24"><path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/></svg>
           <span data-i18n="logout">Log out</span>
@@ -249,6 +253,7 @@
         <button type="button" class="btn small ghost" id="drawerClose" style="margin:0">Close</button>
       </div>
       <div class="app-grid" id="drawerGrid"></div>
+      <button type="button" class="btn ghost" id="drawerUpdate" style="width:100%;margin-top:10px">Check for App Update (<span class="apk-ver">v1.8</span>)</button>
       <button type="button" class="btn danger" id="drawerLogout" style="width:100%;margin-top:8px" data-i18n="logout">Log out</button>
     </div>
   </div>
@@ -315,9 +320,9 @@
     <div class="hero-cta">
       <a href="admission.html" class="cta primary" data-i18n="cta_apply">Apply for admission</a>
       <a href="login.html" class="cta ghost" data-i18n="cta_parent">Parent / Staff Login</a>
-      <a href="vedic-techno-school.apk" download class="cta ghost apk-dl-btn">Download Vedians App (.apk)</a>
+      <a href="vedic-techno-school.apk" download class="cta ghost apk-dl-btn">Download Vedians App (<span class="apk-ver">v1.8</span> .apk)</a>
     </div>
-    <p class="apk-dl-btn" style="margin:-10px 0 14px;font-size:.82rem"><button type="button" id="apkGuideBtn" style="background:none;border:0;color:#fde68a;font-weight:600;text-decoration:underline;cursor:pointer">How to install Vedians APK on Android?</button></p>
+    <p class="apk-dl-btn" style="margin:-10px 0 14px;font-size:.82rem"><button type="button" id="apkGuideBtn" style="background:none;border:0;color:#fde68a;font-weight:600;text-decoration:underline;cursor:pointer">How to install or update Vedians APK?</button></p>
   </div>
   <div class="hero-stats">
     <div><b>CBSE</b>Play Group to Class 10</div>
@@ -575,7 +580,7 @@ Smt. Subhashree Panda</p>
   <div class="max-w-6xl mx-auto grid md:grid-cols-3 gap-6 text-left text-sm">
     <div><h3>Vedic Techno School</h3><p>CBSE English Medium School<br>Pipili, Puri, Odisha 752104</p></div>
     <div><h3>Contact</h3><p><a href="tel:+919861180727">+91 98611 80727</a><br><a href="mailto:vedictechnoschool@gmail.com">vedictechnoschool@gmail.com</a></p></div>
-    <div class="qlinks"><h3>Quick links</h3><p><a href="login.html">Parent / Student login</a><br><a href="admission.html">Apply online</a><br><a href="vedic-techno-school.apk" download class="apk-dl-btn">Download Vedians App (.apk)</a><br><a href="#contact">Admission enquiry</a><br><a href="#gallery">Gallery</a><br><a href="privacy.html">Privacy Policy &amp; Terms</a></p></div>
+    <div class="qlinks"><h3>Quick links</h3><p><a href="login.html">Parent / Student login</a><br><a href="admission.html">Apply online</a><br><a href="vedic-techno-school.apk" download class="apk-dl-btn">Download Vedians App (<span class="apk-ver">v1.8</span> .apk)</a><br><button type="button" onclick="window.checkVediansUpdate&&window.checkVediansUpdate(true)" style="background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer">Check for app / site update</button><br><a href="#contact">Admission enquiry</a><br><a href="#gallery">Gallery</a><br><a href="privacy.html">Privacy Policy &amp; Terms</a></p></div>
   </div>
   <p class="text-center mt-6 text-xs opacity-75">© 2026 Vedic Techno School. All Rights Reserved.</p>
 </footer>
@@ -882,6 +887,7 @@ window.refreshPublicNews = async()=>{try{
   if(!(await window.mountPortal())){html.classList.remove("member");window.dispatchEvent(new Event("scroll"));return}
   const doOut=async e=>{if(e)e.preventDefault();await sb.auth.signOut();try{localStorage.removeItem("vts-role")}catch(x){}location.reload()};
   ["appLogout","sideLogout","drawerLogout"].forEach(id=>{const a=document.getElementById(id);if(a)a.onclick=doOut});
+  ["sideUpdate","drawerUpdate"].forEach(id=>{const u=document.getElementById(id);if(u)u.onclick=()=>{const dr=document.getElementById("appDrawer");if(dr)dr.hidden=true;if(window.checkVediansUpdate)window.checkVediansUpdate(true)}});
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 })();
 </script>
