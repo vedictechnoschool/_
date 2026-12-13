@@ -63,7 +63,7 @@
    );
    ```
 2. **Clean Test Rows:** Delete sample/test rows in **Table Editor** (`notices`, `events`, `admissions`, `toppers`, `ptm_dates`).
-3. **Lock Sign-ups & Set Site URL:** **Authentication > Sign In / Providers** > turn **OFF** *"Allow new users to sign up"*. **Authentication > URL Configuration** > set **Site URL** to `https://vedictechnoschool.github.io/`.
-4. **Firebase (`vedic-techno-school-fd82d`):** Set Firestore Rules so `reviews` only allows `read` and validated `create` (`update, delete: if false`), and restrict the Firebase API key in Google Cloud Console to `https://vedictechnoschool.github.io/*`.
+3. **Lock Sign-ups & Set Site URL:** **Authentication > Sign In / Providers** > turn **OFF** *"Allow new users to sign up"*. **Authentication > URL Configuration** > set **Site URL** to `https://vedictechnoschool.co.in/` (and add `https://www.vedictechnoschool.co.in/**` to Redirect URLs).
+4. **Firebase (`vedic-techno-school-fd82d`):** Set Firestore Rules so `reviews` only allows `read` and validated `create` (`update, delete: if false`), and restrict the Firebase API key in Google Cloud Console to `https://vedictechnoschool.co.in/*` and `https://www.vedictechnoschool.co.in/*`.
 5. **Upload Principal Signature & UPI ID:** Log in as Principal/Developer > **Documents** (upload Principal signature) and **Fees > UPI Payment QR Settings**.
-6. **Final Repo Cleanup:** Delete `SETUP.md`, `sql/`, and `supabase/` before your final push to GitHub Pages.
+6. **Final Repo Cleanup:** Delete `SETUP.md`, `sql/`, and `supabase/` before your final push/deploy to `vedictechnoschool.co.in`.
