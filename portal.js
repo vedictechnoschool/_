@@ -11,6 +11,22 @@ const waLink=(p,txt)=>{const d=String(p||"").replace(/\D/g,"");if(!d)return"";co
 const PHONE='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.3.2 2.5.57 3.6a1 1 0 0 1-.25 1z"/></svg>';
 const WA='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.16-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.03-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.07c.15.2 2.1 3.2 5.08 4.49.71.3 1.26.49 1.7.63.71.23 1.36.2 1.87.12.57-.08 1.76-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.83 9.83 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88M20.46 3.49A11.8 11.8 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.9c0 2.1.55 4.14 1.59 5.94L.06 24l6.3-1.65a11.9 11.9 0 0 0 5.68 1.45c6.56 0 11.89-5.34 11.9-11.9a11.8 11.8 0 0 0-3.48-8.41z"/></svg>';
 const callWaBtns=(phone,name,msg="")=>{const tel=cleanTel(phone),wa=waLink(phone,msg);if(!tel)return"";return ` <a class="ic" href="tel:${esc(tel)}" title="Call ${esc(name||"")}" aria-label="Call ${esc(name||"")}">${PHONE}</a> <a class="ic wa" href="${esc(wa)}" target="_blank" rel="noopener" title="WhatsApp ${esc(name||"")}" aria-label="WhatsApp ${esc(name||"")}">${WA}</a>`};
+const SHARE_SVG='<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>';
+const shareBtn=(t,b,u="")=>`<button type="button" class="btn small ghost" data-sharet="${esc(t)}" data-shareb="${esc(b)}" data-shareu="${esc(u)}">${SHARE_SVG} Share</button>`;
+async function shareItem(title,text,url){
+ const full=url?`${title}\n${text}\n${url}`:`${title}\n${text}`;
+ if(navigator.share){try{await navigator.share({title,text:text||title,url:url||location.href});return}catch(e){if(e&&e.name==="AbortError")return}}
+ if(/Android|iPhone|iPad/i.test(navigator.userAgent)){window.open("https://wa.me/?text="+encodeURIComponent(full),"_blank","noopener");return}
+ copyText(full);
+}
+function cacheKey(k){return `vts-cache-${me?me.id:"anon"}-${k}`}
+function cachePut(k,data){try{localStorage.setItem(cacheKey(k),JSON.stringify({t:Date.now(),data}))}catch(e){}}
+function cacheGet(k){try{const r=localStorage.getItem(cacheKey(k));return r?JSON.parse(r):null}catch(e){return null}}
+const offlineBar=ts=>`<div class="alertbar" style="background:#fef3c7;border-color:#fde68a;color:#78350f"><div><b>Offline mode</b><br><small>Showing saved copy from ${new Date(ts).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small></div></div>`;
+async function cachedFetch(key,fn){
+ try{const res=await fn();if(res&&res.error)throw res.error;const val=res&&"data"in res?res.data:res;cachePut(key,val);return{data:val,offline:false,ts:null}}
+ catch(e){const c=cacheGet(key);if(c)return{data:c.data,offline:true,ts:c.t};return{data:null,offline:true,ts:null,err:e}}
+}
 
 const ICONS={
  home:'<path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>',
@@ -33,6 +49,14 @@ const ICONS={
  reviews:'<path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/>',
  users:'<path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/>',
  data:'<path d="M12 3C7.58 3 4 4.79 4 7v10c0 2.21 3.58 4 8 4s8-1.79 8-4V7c0-2.21-3.58-4-8-4zm0 2c3.87 0 6 1.35 6 2s-2.13 2-6 2-6-1.35-6-2 2.13-2 6-2z"/>',
+ classwork:'<path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/>',
+ syllabus:'<path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4zm7 12H8v-2h5v2zm3-4h-3v-2h3v2z"/>',
+ substitutions:'<path d="M16 17v2H2v-2s0-4 7-4 7 4 7 4zm-3.5-9.5A3.5 3.5 0 1 0 9 11a3.5 3.5 0 0 0 3.5-3.5zm3.44 5.5A5.32 5.32 0 0 1 18 17v2h4v-2s0-3.63-6.06-4zM15 4a3.39 3.39 0 0 0-1.93.59 5 5 0 0 1 0 5.82A3.39 3.39 0 0 0 15 11a3.5 3.5 0 0 0 0-7z"/>',
+ gatepass:'<path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-1 6h2v5h3l-4 4-4-4h3V7z"/>',
+ health:'<path d="M19 3H5c-1.1 0-1.99.9-1.99 2L3 19c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1 11h-4v4h-4v-4H6v-4h4V6h4v4h4v4z"/>',
+ payroll:'<path d="M20 4H4c-1.11 0-1.99.89-1.99 2L2 18c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V6c0-1.11-.89-2-2-2zm0 14H4v-6h16v6zm0-10H4V6h16v2z"/>',
+ calendar:'<path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-2 .9-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V9h14v11zM7 11h5v5H7z"/>',
+ polls:'<path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/>',
  more:'<path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/>'
 };
 const ico=k=>`<svg viewBox="0 0 24 24">${ICONS[k]||ICONS[{myschedule:"timetable",mystudents:"users",students:"users",roster:"users",myremarks:"diary",tremarks:"diary",ptm:"events",assign:"teachers",photos:"gallery",admin:"notices"}[k]||"notices"]}</svg>`;
@@ -43,9 +67,9 @@ const item=(t,s,b,x="")=>`<div class="item"><h3>${esc(t)}</h3><small>${s}</small
 const del=r=>mayDel(r)?`<button class="btn small danger" data-del="${r.id}">Delete</button>`:"";
 const T={
 notices:{l:"Notices",o:"created_at",f:[["title","Title"],["body","Message","t"],["audience","Send to","CS"]],
- r:n=>item(n.title,`${fmt(n.created_at)} · ${n.student_id?"Personal notice"+(staff?": "+esc((students.find(s=>s.id===n.student_id)||{}).full_name||""):""):aud(n.audience)}${n.subject?" · "+esc(n.subject):""} · ${esc(n.author_name)}`,n.body,(admin?`<button class="btn small ghost" data-editn="${n.id}">Edit</button> `:"")+del(n))},
+ r:n=>item(n.title,`${fmt(n.created_at)} · ${n.student_id?"Personal notice"+(staff?": "+esc((students.find(s=>s.id===n.student_id)||{}).full_name||""):""):aud(n.audience)}${n.subject?" · "+esc(n.subject):""} · ${esc(n.author_name)}`,n.body,shareBtn(n.title,n.body)+(admin?` <button class="btn small ghost" data-editn="${n.id}">Edit</button>`:"")+" "+del(n))},
 events:{l:"Events",o:"event_date",asc:1,f:[["title","Event"],["event_date","Date","d"],["details","Details","t"]],
- view:rs=>rs.filter(e=>e.event_date>=today()).map(e=>item(e.title,fmt(e.event_date),e.details,(admin?`<button class="btn small ghost" data-edite="${e.id}">Edit</button> `:"")+del(e))).join("")||'<p class="mini">No upcoming events.</p>'},
+ view:rs=>rs.filter(e=>e.event_date>=today()).map(e=>item(e.title,fmt(e.event_date),e.details,shareBtn(e.title+" ("+fmt(e.event_date)+")",e.details||"")+(admin?` <button class="btn small ghost" data-edite="${e.id}">Edit</button>`:"")+" "+del(e))).join("")||'<p class="mini">No upcoming events.</p>'},
 timetable:{l:"Timetable",o:"period",asc:1,f:[["class_name","Class","C"],["day","Day","D"],["period","Period no.","n"],["time","Time (e.g. 9:00-9:45)","o"],["tt","Subject and teacher","TT"]],
  view:rs=>{const by={};rs.forEach(r=>((by[r.class_name]??={})[r.day]??=[]).push(r));
   return Object.keys(by).sort((a,b)=>CLASSES.indexOf(a)-CLASSES.indexOf(b)).map(c=>`<h3>${esc(c)}</h3><div style="overflow-x:auto"><table><tr><th>Day</th><th>Periods</th></tr>${DAYS.filter(d=>by[c][d]).map(d=>`<tr><td>${d}</td><td>${by[c][d].sort((a,b)=>a.period-b.period).map(p=>`${esc(p.time||"P"+p.period)} <b>${esc(p.subject)}</b>${p.teacher?" ("+esc(p.teacher)+")":""}${del(p)}`).join("<br>")}</td></tr>`).join("")}</table></div>`).join("")||"<p class='mini'>No timetable yet.</p>"}},
@@ -85,18 +109,18 @@ tleaves:{l:"Leave requests",tb:"teacher_leaves",o:"created_at",
  view:rs=>renderTeacherLeaves(rs)}
 };
 
-const LB={mystudents:"My students",students:"Students",myremarks:"Principal notes",tremarks:"Teacher remarks",roster:"Classes",photos:"Bulk photos",myschedule:"My schedule",exams:"Exams",docs:"Documents",teachers:"My teachers",diary:"Remarks",ptm:"PTM dates",attendance:"Attendance",users:"People",admin:"Alerts",data:"Developer",tleaves:"Leave",gallery:"Gallery",reviews:"Reviews",notices:"Notices",events:"Events",toppers:"Toppers",fees:"Fees",results:"Results",timetable:"Timetable",complaints:"Complaints",admissions:"Admissions",transport:"Transport",assign:"Teachers"};
+const LB={mystudents:"My students",students:"Students",myremarks:"Principal notes",tremarks:"Teacher remarks",roster:"Classes",photos:"Bulk photos",myschedule:"My schedule",exams:"Exams",docs:"Documents",teachers:"My teachers",diary:"Remarks",ptm:"PTM dates",attendance:"Attendance",users:"People",admin:"Alerts",data:"Developer",tleaves:"Leave",gallery:"Gallery",reviews:"Reviews",notices:"Notices",events:"Events",toppers:"Toppers",fees:"Fees",results:"Results",timetable:"Timetable",complaints:"Complaints",admissions:"Admissions",transport:"Transport",assign:"Teachers",classwork:"Classwork / HW",syllabus:"Syllabus",substitutions:"Proxy planner",gatepass:"Gate pass",health:"Health card",payroll:"Staff & salary",calendar:"Calendar",polls:"Consent & polls"};
 
 function buildGroups(){
- if(!staff)return[["Learning",["notices","events","timetable","exams","attendance","results","diary","teachers","toppers","complaints"]],["Fees & Transport",["fees","transport"]]];
- if(isT)return[["My Classes",["notices","events",...(ctCls.length?["mystudents","timetable"]:[]),"myschedule",...(ctCls.length?["exams","attendance","results"]:[]),"diary","toppers","myremarks","tleaves"]]];
- if(isOffice)return[["Classes",["roster","timetable","exams","attendance","results","diary","toppers"]],["Fees & Transport",["fees","transport"]],["Office",["admissions","ptm","students"]]];
- return[["School & Classes",["notices","events","roster","timetable","exams","attendance","results","diary","toppers","docs"]],["Fees & Transport",["fees","transport"]],["Administration",["complaints","tleaves","tremarks","admissions","ptm","assign","users","gallery","reviews","admin","photos"]],...(dev?[["Developer",["data"]]]:[])];
+ if(!staff)return[["Learning",["notices","classwork","syllabus","calendar","events","timetable","exams","attendance","results","diary","teachers","toppers"]],["Fees & Services",["fees","transport","gatepass","health","polls","complaints"]]];
+ if(isT)return[["My Classes",["notices","classwork","syllabus","calendar","events",...(ctCls.length?["mystudents","timetable","gatepass","health","polls"]:[]),"myschedule",...(ctCls.length?["exams","attendance","results"]:[]),"diary","toppers","myremarks","payroll","tleaves"]]];
+ if(isOffice)return[["Classes",["roster","classwork","syllabus","calendar","timetable","exams","attendance","results","diary","toppers"]],["Fees & Transport",["fees","transport"]],["Office",["gatepass","health","polls","admissions","ptm","students"]]];
+ return[["School & Classes",["notices","classwork","syllabus","calendar","events","roster","timetable","exams","attendance","results","diary","toppers","docs"]],["Fees & Transport",["fees","transport"]],["Staff & Operations",["substitutions","payroll","tleaves","tremarks","gatepass","health","polls","complaints","admissions","ptm","assign","users","gallery","reviews","admin","photos"]],...(dev?[["Developer",["data"]]]:[])];
 }
 function allModules(){return GR.flatMap(g=>g[1])}
 function dockModules(){
- if(!staff)return["home","notices","attendance","fees"];
- if(isT)return["home","notices",ctCls.length?"attendance":"myschedule","tleaves"];
+ if(!staff)return["home","classwork","attendance","fees"];
+ if(isT)return["home","classwork",ctCls.length?"attendance":"myschedule","calendar"];
  if(isOffice)return["home","attendance","fees","students"];
  return["home","attendance","fees","notices"];
 }
@@ -151,15 +175,16 @@ function openModule(k){
  window.scrollTo({top:0,behavior:"instant"});
 }
 
-function renderSec(el){const x=el.dataset.sec;({attendance:attend,admin:adminUI,users:people,students:studentsAdminUI,data:devData,docs:docsUI,teachers:teachersUI,photos:photosUI,roster:rosterUI,mystudents:mystudentsUI,gallery:galleryUI,reviews:reviewsModUI})[x]?({attendance:attend,admin:adminUI,users:people,students:studentsAdminUI,data:devData,docs:docsUI,teachers:teachersUI,photos:photosUI,roster:rosterUI,mystudents:mystudentsUI,gallery:galleryUI,reviews:reviewsModUI})[x](el):load(el)}
+function renderSec(el){const x=el.dataset.sec;const M={attendance:attend,admin:adminUI,users:people,students:studentsAdminUI,data:devData,docs:docsUI,teachers:teachersUI,photos:photosUI,roster:rosterUI,mystudents:mystudentsUI,gallery:galleryUI,reviews:reviewsModUI,classwork:classworkUI,syllabus:syllabusUI,substitutions:substitutionsUI,gatepass:gatepassUI,health:healthUI,payroll:payrollUI,calendar:calendarUI,polls:pollsUI,transport:transportUI};M[x]?M[x](el):load(el)}
 function goto(x){if(x==="home"||allModules().includes(x))openModule(x)}
 
 window.mountPortal=async()=>{
- me=await getMe();if(!me)return false;
+ try{me=await getMe();if(me)localStorage.setItem("vts-cache-me",JSON.stringify(me))}catch(e){try{me=JSON.parse(localStorage.getItem("vts-cache-me")||"null")}catch(x){me=null}}
+ if(!me)return false;
  staff=me.role!=="student";dev=me.role==="developer";admin=dev||me.role==="principal";isOffice=me.role==="admin";mgr=admin||isOffice;isT=me.role==="teacher";
  me.designation=({developer:"Developer",principal:"Principal",admin:"Administrator",teacher:"Teacher"})[me.role]||"";
  await loadSchoolSettings();
- if(isT){const r=await sb.from("teacher_assignments").select("*");asg=r.data||[];ctCls=[...new Set(asg.filter(a=>a.is_class_teacher).map(a=>a.class_name))];subj=asg.filter(a=>!a.is_class_teacher);myCls=[...new Set(asg.map(a=>a.class_name))]}
+ if(isT){const r=await cachedFetch("asg",()=>sb.from("teacher_assignments").select("*"));asg=r.data||[];ctCls=[...new Set(asg.filter(a=>a.is_class_teacher).map(a=>a.class_name))];subj=asg.filter(a=>!a.is_class_teacher);myCls=[...new Set(asg.map(a=>a.class_name))]}
  if(staff){await refreshPeople()}
  $("hello").textContent=me.full_name||"Welcome";
  $("who").textContent=staff?(isT?(asg.map(a=>a.is_class_teacher?"Class teacher, "+a.class_name:a.subject+", "+a.class_name).join(" · ")||"Teacher"):me.designation):(me.class_name||"Class not set yet")+(me.roll_no?" · Roll "+me.roll_no:"");
@@ -174,24 +199,26 @@ window.mountPortal=async()=>{
  return true;
 };
 
-async function loadSchoolSettings(){try{const{data}=await sb.from("school_settings").select("*");if(Array.isArray(data)){const m=Object.fromEntries(data.map(x=>[x.key,x.value]));if(m.upi_id!==undefined)UPI.id=m.upi_id||"";if(m.upi_name)UPI.name=m.upi_name;window.SCHOOL_SIG_URL=m.principal_sig_url||""}}catch(e){}}
+async function loadSchoolSettings(){try{const{data}=await sb.from("school_settings").select("*");if(Array.isArray(data)){cachePut("settings",data);const m=Object.fromEntries(data.map(x=>[x.key,x.value]));if(m.upi_id!==undefined)UPI.id=m.upi_id||"";if(m.upi_name)UPI.name=m.upi_name;window.SCHOOL_SIG_URL=m.principal_sig_url||""}}catch(e){const c=cacheGet("settings");if(Array.isArray(c?.data)){const m=Object.fromEntries(c.data.map(x=>[x.key,x.value]));if(m.upi_id!==undefined)UPI.id=m.upi_id||"";if(m.upi_name)UPI.name=m.upi_name;window.SCHOOL_SIG_URL=m.principal_sig_url||""}}}
 
 async function load(el){ctx(el);const k=tab,t=T[k];el.innerHTML='<p class="mini">Loading…</p>';
- if(k==="complaints"&&!staff){CTL=(await sb.rpc("class_teachers")).data||[]}
+ if(k==="complaints"&&!staff){const cr=await cachedFetch("ctl",()=>sb.rpc("class_teachers"));CTL=cr.data||[]}
  if(k==="fees")await loadSchoolSettings();
- const{data,error}=await sb.from(t.tb||k).select(t.j?"*,profiles(full_name,class_name,roll_no,login_id,photo_path,phone,admission_no,blood_group,dob,parent_name,address)":"*").order(t.o,{ascending:!!t.asc});ctx(el);
- if(error){el.innerHTML=`<div class="msg error">${esc(error.message)}</div>`;return}
- el._rows=(data||[]).filter(t.filter||(()=>true));
+ const selFields=t.j?"*,profiles(full_name,class_name,roll_no,login_id,photo_path,phone,admission_no,blood_group,dob,parent_name,address)":"*";
+ const res=await cachedFetch("tab_"+k,()=>sb.from(t.tb||k).select(selFields).order(t.o,{ascending:!!t.asc}));ctx(el);
+ if(res.err&&!res.data){el.innerHTML=`<div class="msg error">${esc(res.err.message||"Could not load data")}</div>`;return}
+ el._rows=(res.data||[]).filter(t.filter||(()=>true));
  if(k==="results"){window._resRows=el._rows}
  const body=t.view?t.view(el._rows):(el._rows.map(t.r).join("")||'<p class="mini">Nothing here yet.</p>');
- const showAdd=(k==="tleaves"&&isT)||canAdd(k);
+ const showAdd=!res.offline&&((k==="tleaves"&&isT)||canAdd(k));
  const addSum=k==="notices"?"Post a notice":k==="complaints"?"Write a complaint or message":k==="tleaves"?"Apply for leave":"Add new";
- el.innerHTML=(showAdd&&t.f?`<details class="addbox"><summary>+ ${addSum}</summary><div class="card">${t.f.map(([f,l,ty])=>`<label>${l}${fld(f,ty)}</label>`).join("")}<button class="btn" id="save">Save</button> <button class="btn ghost" type="button" data-cancel="1">Cancel</button><div class="msg" id="fm" role="alert"></div></div></details>`:"")+`<div class="list">${body}</div>`;
+ el.innerHTML=(res.offline&&res.ts?offlineBar(res.ts):"")+(showAdd&&t.f?`<details class="addbox"><summary>+ ${addSum}</summary><div class="card">${t.f.map(([f,l,ty])=>`<label>${l}${fld(f,ty)}</label>`).join("")}<button class="btn" id="save">Save</button> <button class="btn ghost" type="button" data-cancel="1">Cancel</button><div class="msg" id="fm" role="alert"></div></div></details>`:"")+`<div class="list">${body}</div>`;
  const sv=el.querySelector("#save");if(sv)sv.onclick=()=>{ctx(el);add()};
- if(k==="assign")el.insertAdjacentHTML("beforeend",bulkAssignBox());
- if(k==="fees"&&mgr)el.insertAdjacentHTML("beforeend",`<div class="card"><button type="button" class="btn small warn" data-feenotify="1">Send This Month's Fee Due Notifications</button><div class="msg" id="feenm"></div></div>`+bulkFeeBox()+(admin?upiSettingsBox():""));
+ if(k==="assign"&&!res.offline)el.insertAdjacentHTML("beforeend",bulkAssignBox());
+ if(k==="fees"&&mgr&&!res.offline)el.insertAdjacentHTML("beforeend",`<div class="card"><button type="button" class="btn small warn" data-feenotify="1">Send This Month's Fee Due Notifications</button><div class="msg" id="feenm"></div></div>`+bulkFeeBox()+(admin?upiSettingsBox():""));
  if(k==="timetable"&&sv)fillRoster(el);
- if(k==="tleaves"&&isT)el.insertAdjacentHTML("afterbegin",teacherLeaveForm());
+ if(k==="tleaves"&&isT&&!res.offline)el.insertAdjacentHTML("afterbegin",teacherLeaveForm());
+ if(k==="myschedule")renderMyProxies(el);
  if(k==="results")bindResultTrendPicker(el)}
 
 /* ---------- Fee Payment Timeliness Graphs & Summary ---------- */
@@ -297,15 +324,17 @@ function renderFees(rs){
   const pendingUtr=!x.paid&&x.utr_no;
   const statusBadge=x.paid?`<span class="badge g">Paid ${fmt(x.paid_on)}</span>`:pendingUtr?`<span class="badge w">Verification Pending · UTR ${esc(x.utr_no)}</span>`:`<span class="badge r">Due</span>`;
   let acts="";
-  if(x.paid)acts=admin?`<button class="btn small" data-rc="${x.id}">Receipt</button>`:"";
+  if(x.paid)acts=`<button class="btn small" data-rc="${x.id}">Receipt</button>`;
   else if(mgr){
    const wmsg=`Hello, fee reminder from Vedic Techno School for ${x.profiles?.full_name||"your child"} (${x.profiles?.class_name||""}): ₹${x.amount} for ${x.title} is due on ${fmt(x.due_date)}.`;
    acts=(pendingUtr?`<button class="btn small ok" data-pay="${x.id}">Verify &amp; mark paid</button> <button class="btn small ghost" data-clrutr="${x.id}">Reject UTR</button>`:`<button class="btn small ok" data-pay="${x.id}">Mark paid</button>`)+callWaBtns(x.profiles?.phone,x.profiles?.full_name,wmsg);
   }else if(!staff){
-   acts=`<button class="btn small" data-upishow="${x.id}">${pendingUtr?"Update UTR":"Pay via UPI / Submit UTR"}</button><div class="upi-box" id="upi_${x.id}" hidden></div>`;
+   acts=`<button class="btn small" data-upishow="${x.id}">${pendingUtr?"Update Payment Proof":"Pay via UPI / Submit Proof"}</button><div class="upi-box" id="upi_${x.id}" hidden></div>`;
   }
-  const noteLine=pendingUtr&&x.payment_note?`<br><small>Note: ${esc(x.payment_note)}</small>`:"";
-  return `<div class="item"><h3>${esc(x.title)} · ₹${x.amount}</h3><small>${staff?esc(x.profiles?.full_name)+" · ":""}Due ${fmt(x.due_date)} · ${statusBadge}${noteLine}</small><div style="margin-top:4px;display:flex;flex-wrap:wrap;align-items:center;gap:4px">${acts}${del(x)}</div></div>`;
+  const disc=Number(x.discount_applied||0)>0?`<span class="badge g">Concession ₹${esc(x.discount_applied)}</span> `:"";
+  const proofLnk=x.proof_url?`<br><a href="${esc(x.proof_url)}" target="_blank" rel="noopener" class="mini" style="color:var(--accent);font-weight:600">View payment screenshot ↗</a>`:"";
+  const noteLine=(pendingUtr&&x.payment_note?`<br><small>Note: ${esc(x.payment_note)}</small>`:"")+proofLnk;
+  return `<div class="item"><h3>${esc(x.title)} · ₹${x.amount}</h3><small>${staff?esc(x.profiles?.full_name)+" · ":""}Due ${fmt(x.due_date)} · ${disc}${statusBadge}${noteLine}</small><div style="margin-top:4px;display:flex;flex-wrap:wrap;align-items:center;gap:4px">${acts}${del(x)}</div></div>`;
  }).join("");
 }
 const upiSettingsBox=()=>`<details class="addbox"><summary>UPI Payment QR Settings</summary><div class="card"><p class="mini">Set your school UPI ID so parents see a scannable QR code and Pay button on unpaid fees.</p><label>School UPI ID<input id="supi" value="${esc(UPI.id)}" placeholder="e.g. vedictechno@sbi"></label><label>Payee name<input id="supin" value="${esc(UPI.name)}" placeholder="Vedic Techno School"></label><button class="btn" data-saveupi="1">Save UPI settings</button><div class="msg" id="upim"></div></div></details>`;
@@ -316,7 +345,7 @@ function showUpiPanel(sec,feeId){
  const upiUri=upiId?`upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(upiName)}&am=${encodeURIComponent(fee.amount)}&cu=INR&tn=${encodeURIComponent(fee.title)}`:"";
  const qrUrl=upiUri?`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUri)}`:"";
  box.innerHTML=(upiId?`<div class="upi-qr"><img src="${qrUrl}" alt="UPI QR code"><div><b>Pay ₹${esc(fee.amount)} via UPI</b><p class="mini" style="margin:4px 0">UPI ID: <code>${esc(upiId)}</code></p><a class="btn small" href="${upiUri}">Open UPI App</a> <button type="button" class="btn small ghost" data-copy="${esc(upiId)}">Copy UPI ID</button></div></div>`:`<p class="mini">Pay at the school office or bank, then enter your UTR / receipt reference below for verification.</p>`)
- +`<label>UTR / Transaction Reference No.<input id="utr_in_${fee.id}" value="${esc(fee.utr_no||"")}" placeholder="12-digit UTR or reference no."></label><label>Note (optional)<input id="utr_nt_${fee.id}" value="${esc(fee.payment_note||"")}" placeholder="e.g. Paid via PhonePe"></label><button type="button" class="btn small ok" data-utrsubmit="${fee.id}">Submit for Verification</button><div class="msg" id="utr_m_${fee.id}"></div>`;
+ +`<label>UTR / Transaction Reference No.<input id="utr_in_${fee.id}" value="${esc(fee.utr_no||"")}" placeholder="12-digit UTR or reference no."></label><label>Payment Screenshot (optional)<input type="file" id="utr_img_${fee.id}" accept="image/*"></label><label>Note (optional)<input id="utr_nt_${fee.id}" value="${esc(fee.payment_note||"")}" placeholder="e.g. Paid via PhonePe"></label><button type="button" class="btn small ok" data-utrsubmit="${fee.id}">Submit for Verification</button><div class="msg" id="utr_m_${fee.id}"></div>`;
 }
 
 /* ---------- Teacher Leave Requests ---------- */
@@ -336,7 +365,7 @@ async function galleryUI(el){
  const draw=async()=>{const{data,error}=await sb.from("gallery_photos").select("*").order("sort_order",{ascending:true}).order("created_at",{ascending:false});const box=el.querySelector("#glist");
   if(error){box.innerHTML=`<div class="msg error">${esc(error.message)}</div>`;return}
   if(!data||!data.length){box.innerHTML='<p class="mini">No uploaded gallery photos yet.</p>';return}
-  box.innerHTML=`<div class="gal-grid">${data.map(p=>`<div class="gal-card"><img src="${esc(p.image_url)}" alt="${esc(p.caption||"")}"><div class="gal-meta">${p.caption?`<span>${esc(p.caption)}</span>`:""}<button class="btn small danger" data-gdel="${p.id}" data-gpath="${esc(p.storage_path||"")}">Delete</button></div></div>`).join("")}</div>`;
+  box.innerHTML=`<div class="gal-grid">${data.map(p=>`<div class="gal-card"><img src="${esc(p.image_url)}" alt="${esc(p.caption||"")}"><div class="gal-meta">${p.caption?`<span>${esc(p.caption)}</span>`:""}${shareBtn(p.caption||"Vedic Techno School Photo","",p.image_url)}<button class="btn small danger" data-gdel="${p.id}" data-gpath="${esc(p.storage_path||"")}">Delete</button></div></div>`).join("")}</div>`;
  };
  draw();
  el.querySelector("#gup").onclick=async()=>{
@@ -386,17 +415,18 @@ async function addImpl(box,tab){const $=id=>box.querySelector("#"+id)||document.
   if(!rows.length){$("fm").className="msg error";$("fm").textContent="Add at least one line.";return}payload=rows}
  const{error}=await sb.from(T[tab].tb||tab).insert(payload);$("fm").className=error?"msg error":"msg ok";$("fm").textContent=error?error.message:"Saved.";if(!error){toast(tab==="complaints"?"Sent to the principal":"Saved");if((tab==="notices"||tab==="events")&&window.refreshPublicNews)window.refreshPublicNews();setTimeout(()=>{ctx(box);load(box)},400)}}
 const bulkAssignBox=()=>`<details class="addbox"><summary>+ Add many assignments</summary><div class="card"><p class="mini">One line for each: teacher Login ID, class, subject. Leave subject empty (or write "class teacher") for class teacher.</p><textarea id="bal" rows="5"></textarea><button class="btn" data-bassign="1">Save all</button> <button class="btn ghost" type="button" data-cancel="1">Cancel</button><div class="msg" id="bam"></div></div></details>`;
-const bulkFeeBox=()=>`<details class="addbox"><summary>+ Add a fee to a whole class</summary><div class="card"><label>Class<select id="bfc"><option value="*">All classes</option>${CLASSES.map(c=>`<option>${esc(c)}</option>`).join("")}</select></label><label>Fee name<input id="bft" placeholder="e.g. Term 1"></label><label>Amount (Rs)<input id="bfa" type="number"></label><label>Due date<input id="bfd" type="date"></label><button class="btn" data-bfee="1">Add to every student</button> <button class="btn ghost" type="button" data-cancel="1">Cancel</button><div class="msg" id="bfm"></div></div></details>`;
+const bulkFeeBox=()=>`<details class="addbox"><summary>+ Generate bulk fee for a whole class</summary><div class="card"><label>Class<select id="bfc"><option value="*">All classes</option>${CLASSES.map(c=>`<option>${esc(c)}</option>`).join("")}</select></label><label>Fee name<input id="bft" placeholder="e.g. Monthly Tuition - Dec"></label><label>Base amount (Rs)<input id="bfa" type="number" min="1"></label><label>Due date<input id="bfd" type="date"></label><label style="display:flex;align-items:center;gap:8px;font-weight:500"><input type="checkbox" id="bf_conc" checked> Apply each student's saved fee concession (% or ₹)</label><label style="display:flex;align-items:center;gap:8px;font-weight:500"><input type="checkbox" id="bf_bus"> Also generate assigned Bus Route fee for linked students</label><button class="btn" data-bfee="1">Generate fees</button> <button class="btn ghost" type="button" data-cancel="1">Cancel</button><div class="msg" id="bfm"></div></div></details>`;
 function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2400)}
 
 function openIdEditor(p,after){
  let m=document.getElementById("idEditAsk");
  if(!m){m=document.createElement("div");m.id="idEditAsk";m.style.cssText="position:fixed;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;z-index:210;padding:16px";document.body.appendChild(m)}
  m.hidden=false;
- m.innerHTML=`<div class="pa" style="text-align:left;width:100%;max-width:440px;max-height:90vh;overflow-y:auto"><h2>ID Card Details: ${esc(p.full_name||"")}</h2><div class="row2"><label>Admission ID<input id="ie_adm" value="${esc(p.admission_no||"")}" placeholder="e.g. VTS-2026-01"></label><label>Blood group<select id="ie_bg">${BLOODS.map(b=>`<option value="${b}" ${b===(p.blood_group||"")?"selected":""}>${b||"- Select -"}</option>`).join("")}</select></label></div><div class="row2"><label>Date of birth<input id="ie_dob" type="date" value="${esc(p.dob||"")}"></label><label>Phone<input id="ie_ph" type="tel" value="${esc(p.phone||"")}"></label></div><label>Parent / guardian name<input id="ie_par" value="${esc(p.parent_name||"")}"></label><label>Address<textarea id="ie_addr" rows="2">${esc(p.address||"")}</textarea></label><div class="msg" id="ie_m"></div><p><button class="btn" id="ie_save" type="button">Save details</button> <button class="btn ghost" id="ie_close" type="button">Close</button></p></div>`;
+ m.innerHTML=`<div class="pa" style="text-align:left;width:100%;max-width:440px;max-height:90vh;overflow-y:auto"><h2>Student Details: ${esc(p.full_name||"")}</h2><div class="row2"><label>Admission ID<input id="ie_adm" value="${esc(p.admission_no||"")}" placeholder="e.g. VTS-2026-01"></label><label>Blood group<select id="ie_bg">${BLOODS.map(b=>`<option value="${b}" ${b===(p.blood_group||"")?"selected":""}>${b||"- Select -"}</option>`).join("")}</select></label></div><div class="row2"><label>Date of birth<input id="ie_dob" type="date" value="${esc(p.dob||"")}"></label><label>Phone<input id="ie_ph" type="tel" value="${esc(p.phone||"")}"></label></div><label>Parent / guardian name<input id="ie_par" value="${esc(p.parent_name||"")}"></label><label>Address<textarea id="ie_addr" rows="2">${esc(p.address||"")}</textarea></label>${mgr&&p.role==="student"?`<hr style="border:0;border-top:1px solid var(--line);margin:10px 0"><div class="row2"><label>Fee concession (%)<input id="ie_cpct" type="number" min="0" max="100" value="${esc(p.fee_concession_pct||0)}"></label><label>Fixed concession (₹)<input id="ie_camt" type="number" min="0" value="${esc(p.fee_concession_amt||0)}"></label></div><label>Concession reason (e.g. Sibling / Scholarship)<input id="ie_cnote" value="${esc(p.concession_note||"")}"></label>`:""}<div class="msg" id="ie_m"></div><p><button class="btn" id="ie_save" type="button">Save details</button> <button class="btn ghost" id="ie_close" type="button">Close</button></p></div>`;
  m.querySelector("#ie_close").onclick=()=>{m.hidden=true};
  m.querySelector("#ie_save").onclick=async()=>{
   const patch={admission_no:m.querySelector("#ie_adm").value.trim()||null,blood_group:m.querySelector("#ie_bg").value||null,dob:m.querySelector("#ie_dob").value||null,phone:m.querySelector("#ie_ph").value.trim()||null,parent_name:m.querySelector("#ie_par").value.trim()||null,address:m.querySelector("#ie_addr").value.trim()||null};
+  if(mgr&&p.role==="student"&&m.querySelector("#ie_cpct")){patch.fee_concession_pct=Math.max(0,Math.min(100,+m.querySelector("#ie_cpct").value||0));patch.fee_concession_amt=Math.max(0,+m.querySelector("#ie_camt").value||0);patch.concession_note=m.querySelector("#ie_cnote").value.trim()||null}
   const{error}=await sb.from("profiles").update(patch).eq("id",p.id);
   const msg=m.querySelector("#ie_m");
   if(error){msg.className="msg error";msg.textContent=error.message;return}
@@ -405,6 +435,7 @@ function openIdEditor(p,after){
 }
 
 const onClick=async e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.sharet!==undefined){shareItem(d.sharet,d.shareb||"",d.shareu||"");return}
  if(d.gohome!==undefined){openModule("home");return}
  if(d.nav!==undefined){openModule(d.nav);return}
  if(d.cancel!==undefined){const det=b.closest("details");if(det){det.querySelectorAll("input:not([type=file]),textarea").forEach(i=>i.value="");const m=det.querySelector(".msg");if(m)m.textContent="";det.open=false}return}
@@ -449,13 +480,19 @@ const onClick=async e=>{const b=e.target.closest("button");if(!b)return;const d=
  }
  if(d.upishow!==undefined){showUpiPanel(sec,d.upishow);return}
  if(d.utrsubmit!==undefined){
-  const fid=d.utrsubmit,utr=(sec.querySelector("#utr_in_"+fid)||{}).value.trim(),note=(sec.querySelector("#utr_nt_"+fid)||{}).value.trim()||null,m=sec.querySelector("#utr_m_"+fid);
+  const fid=d.utrsubmit,utr=(sec.querySelector("#utr_in_"+fid)||{}).value.trim(),note=(sec.querySelector("#utr_nt_"+fid)||{}).value.trim()||null,fileIn=sec.querySelector("#utr_img_"+fid),m=sec.querySelector("#utr_m_"+fid);
   if(utr.length<4){m.className="msg error";m.textContent="Enter a valid UTR or transaction reference number.";return}
-  b.disabled=true;const{error}=await sb.from("fees").update({utr_no:utr,payment_note:note,payment_submitted_at:new Date().toISOString()}).eq("id",fid);b.disabled=false;
+  b.disabled=true;m.className="msg";m.textContent="Submitting…";
+  let proofUrl=undefined;
+  if(fileIn&&fileIn.files&&fileIn.files[0]){
+   try{const blob=await shrink(fileIn.files[0],900),path=`fee_proofs/${me.id}_${fid}_${Date.now()}.jpg`,up=await sb.storage.from("erp_files").upload(path,blob,{upsert:true,contentType:"image/jpeg"});if(up.error)throw up.error;proofUrl=sb.storage.from("erp_files").getPublicUrl(path).data.publicUrl}catch(err){b.disabled=false;m.className="msg error";m.textContent="Screenshot upload failed: "+(err.message||"Try again");return}
+  }
+  const patch={utr_no:utr,payment_note:note,payment_submitted_at:new Date().toISOString()};if(proofUrl!==undefined)patch.proof_url=proofUrl;
+  const{error}=await sb.from("fees").update(patch).eq("id",fid);b.disabled=false;
   if(error){m.className="msg error";m.textContent=error.message;return}
-  toast("UTR submitted for verification");rl();return;
+  toast("Payment proof submitted");rl();return;
  }
- if(d.clrutr!==undefined){if(!confirm("Clear this UTR and ask the parent to resubmit?"))return;await sb.from("fees").update({utr_no:null,payment_note:null,payment_submitted_at:null}).eq("id",d.clrutr);toast("UTR cleared");rl();return}
+ if(d.clrutr!==undefined){if(!confirm("Reject this payment proof and ask the parent to resubmit?"))return;await sb.from("fees").update({utr_no:null,payment_note:null,proof_url:null,payment_submitted_at:null}).eq("id",d.clrutr);toast("Payment proof cleared");rl();return}
  if(d.saveupi!==undefined){
   const id=sec.querySelector("#supi").value.trim(),nm=sec.querySelector("#supin").value.trim()||"Vedic Techno School",m=sec.querySelector("#upim");
   const{error}=await sb.from("school_settings").upsert([{key:"upi_id",value:id},{key:"upi_name",value:nm}]);
@@ -560,16 +597,18 @@ const onClick=async e=>{const b=e.target.closest("button");if(!b)return;const d=
    const ct=!sj||/^class\s*teacher$/i.test(sj);rows.push({teacher_id:t.id,class_name:c,subject:ct?null:sj,is_class_teacher:ct})});
   if(errs.length||!rows.length){m.className="msg error";m.textContent=errs.length?errs.slice(0,6).join(" | "):"Add at least one line.";return}
   const{error}=await sb.from("teacher_assignments").insert(rows);m.className=error?"msg error":"msg ok";m.textContent=error?error.message:`Saved ${rows.length} assignments.`;if(!error){toast("Saved");setTimeout(rl,500)}return}
- if(d.bfee!==undefined){const m=sec.querySelector("#bfm"),c=sec.querySelector("#bfc").value,t=sec.querySelector("#bft").value.trim(),a=+sec.querySelector("#bfa").value,du=sec.querySelector("#bfd").value,list=students.filter(x=>c==="*"||x.class_name===c);
+ if(d.bfee!==undefined){const m=sec.querySelector("#bfm"),c=sec.querySelector("#bfc").value,t=sec.querySelector("#bft").value.trim(),a=+sec.querySelector("#bfa").value,du=sec.querySelector("#bfd").value,useConc=sec.querySelector("#bf_conc")?.checked,addBus=sec.querySelector("#bf_bus")?.checked,list=students.filter(x=>c==="*"||x.class_name===c);
   if(!t||!(a>0)||!du){m.className="msg error";m.textContent="Fill the fee name, amount and due date.";return}if(!list.length){m.className="msg error";m.textContent="No students in that class.";return}
-  if(!confirm(`Add "${t}" (Rs ${a}) to ${list.length} students?`))return;
-  const{error}=await sb.from("fees").insert(list.map(x=>({student_id:x.id,title:t,amount:a,due_date:du})));m.className=error?"msg error":"msg ok";m.textContent=error?error.message:`Added to ${list.length} students.`;if(!error){toast("Saved");setTimeout(rl,500)}return}
+  if(!confirm(`Generate "${t}" (Rs ${a}) for ${list.length} students?`))return;
+  const rows=list.map(x=>{let disc=0;if(useConc){disc=Math.round((a*(Number(x.fee_concession_pct)||0))/100+(Number(x.fee_concession_amt)||0));disc=Math.max(0,Math.min(a,disc))}return{student_id:x.id,title:disc>0&&x.concession_note?`${t} (${x.concession_note})`:t,amount:Math.max(0,a-disc),discount_applied:disc,due_date:du}});
+  if(addBus){const{data:routes}=await sb.from("transport").select("*");const rMap=Object.fromEntries((routes||[]).map(r=>[String(r.id),r]));list.forEach(x=>{const r=x.bus_route_id?rMap[String(x.bus_route_id)]:null;if(r&&Number(r.monthly_fee)>0)rows.push({student_id:x.id,title:`Transport - ${r.route}`,amount:Number(r.monthly_fee),discount_applied:0,due_date:du})})}
+  const{error}=await sb.from("fees").insert(rows);m.className=error?"msg error":"msg ok";m.textContent=error?error.message:`Generated ${rows.length} fee invoice(s) for ${list.length} students.`;if(!error){toast("Fees generated");setTimeout(rl,500)}return}
  if(d.go){if(d.go==="diary"||d.go==="myremarks")try{localStorage.setItem("vts-remark-seen",new Date().toISOString())}catch(x){}goto(d.go);return}
  if(d.seen){try{localStorage.setItem("vts-remark-seen",new Date().toISOString())}catch(x){}home(sec);return}
  if(d.ph){pickPhoto(d.ph,async p=>{await sb.from("profiles").update({photo_path:p}).eq("id",d.ph);rl()});return}
  if(d.del&&confirm("Delete this?")){await sb.from(TBL).delete().eq("id",d.del);if((tb==="notices"||tb==="events")&&window.refreshPublicNews)window.refreshPublicNews();rl()}
  if(d.pay){await sb.from("fees").update({paid:true,paid_on:today(),receipt_no:"R"+Date.now().toString().slice(-8)}).eq("id",d.pay);toast("Marked paid");rl()}
- if(d.rc){const x=(sec._rows||[]).find(r=>r.id==d.rc);printDoc("receipt",{student:x.profiles||{},fee:x,sigUrl:window.SCHOOL_SIG_URL})}
+ if(d.rc){const x=(sec._rows||[]).find(r=>r.id==d.rc);if(x)printDoc("receipt",{student:x.profiles||me||{},fee:x,sigUrl:window.SCHOOL_SIG_URL})}
  if(d.rcard&&REP[d.rcard]){const r=REP[d.rcard],[st]=await withPhotos([r.student]);printDoc("report",{...r,student:st,sigUrl:window.SCHOOL_SIG_URL})}
  if(d.reply){const t=prompt("Message the family will see when they track the application:");if(t!==null){await sb.from("admissions").update({school_reply:t}).eq("id",d.reply);rl()}}
  if(d.xdel&&confirm("Delete this row permanently?")){await sb.from(sec.querySelector("#dt").value).delete().eq("id",d.xdel);ctx(sec);devDraw()}
@@ -629,44 +668,51 @@ function renderClassAttHTML(stats,clickable){
 }
 
 async function home(el){
- const g=async(t,o,asc,n)=>{let q=sb.from(t).select("*");if(o)q=q.order(o,{ascending:!!asc});if(n)q=q.limit(n);return(await q).data||[]};
+ let anyOffline=false,offTs=null;
+ const g=async(t,o,asc,n)=>{const r=await cachedFetch(`home_${t}_${o||""}`,async()=>{let q=sb.from(t).select("*");if(o)q=q.order(o,{ascending:!!asc});if(n)q=q.limit(n);return await q});if(r.offline){anyOffline=true;offTs=offTs||r.ts}return r.data||[]};
  const bannerFor=(rm,go)=>{const seen=(()=>{try{return localStorage.getItem("vts-remark-seen")||""}catch(e){return""}})(),fresh=rm.filter(r=>r.created_at>seen);return fresh.length?`<div class="alertbar"><div><b>New remark from ${esc(fresh[0].teacher_name||"the teacher")}</b><br><span>${esc(fresh[0].note)}</span></div><div><button class="btn small" data-go="${go}">Read</button> <button class="btn small ghost" data-seen="1">Dismiss</button></div></div>`:""};
  const card=(h,b,go,cls="")=>`<div class="card ${cls}"><h2>${h}</h2>${b}${go?`<p><button class="btn small" data-go="${go}">Open</button></p>`:""}</div>`,list=(a,f)=>a.length?a.map(f).join(""):'<p class="mini">Nothing yet.</p>';
  const quickApps=`<div class="app-grid">${allModules().slice(0,8).map(k=>`<button type="button" class="app-tile" data-nav="${k}"><span class="app-ic">${ico(k)}</span><span data-i18n="t_${k}">${esc(LB[k]||T[k]?.l||k)}</span></button>`).join("")}</div>`;
  const pt=(await g("ptm_dates","ptm_date",1)).filter(x=>x.ptm_date>=today())[0],
   ptmCard=card("Next PTM",pt?`<p><b>${fmt(pt.ptm_date)}${pt.ptm_time?", "+esc(pt.ptm_time):""}</b><br><small>${pt.class_name==="all"?"All classes":esc(pt.class_name)}${pt.note?" · "+esc(pt.note):""}</small></p>`:'<p class="mini">No meeting scheduled yet.</p>',mgr?"ptm":"");
  let c="",top="";
- if(!staff){const[at,fe,tt,rm,nt]=await Promise.all([g("attendance","on_date",0,120),g("fees","due_date",1),g("timetable","period",1),g("diary","created_at",0,5),g("notices","created_at",0,3)]);
+ if(!staff){const[at,fe,tt,rm,nt,cw,pl]=await Promise.all([g("attendance","on_date",0,120),g("fees","due_date",1),g("timetable","period",1),g("diary","created_at",0,5),g("notices","created_at",0,3),g("classwork","created_at",0,4),g("school_polls","created_at",0,4)]);
   const p=at.filter(x=>x.present).length,due=fe.filter(x=>!x.paid),dn=DAYS[(new Date().getDay()+6)%7],td=tt.filter(x=>x.day===dn),row=at.find(x=>x.on_date===today());
   top=bannerFor(rm,"diary");
   c=card("Today",row?`<div class="big ${row.present?"okc":"errc"}">${row.present?"Present":"Absent"}</div><p class="mini">${new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long"})}</p>`:`<div class="big mutec">Not marked yet</div><p class="mini">Attendance for today has not been marked.</p>`,"attendance","today")
+   +card("Classwork / HW",list(cw.slice(0,3),x=>`<p><b>${esc(x.subject)}:</b> ${esc(x.title)} <small class="mini">(${esc(x.work_type)})</small></p>`),"classwork")
    +card("Attendance",`<div class="big">${at.length?Math.round(p/at.length*100):0}%</div><p class="mini">${at.length-p} absent days recently</p>`,"attendance")
    +card("Latest notices",list(nt,x=>`<p><b>${esc(x.title)}</b><br><small class="mini">${fmt(x.created_at)}</small></p>`),"notices")
    +card("Timetable, "+(dn||"Sunday"),list(td,x=>`<p>${esc(x.time||"P"+x.period)} <b>${esc(x.subject)}</b></p>`),"timetable")
-   +card("Fees",due.length?`<div class="big">₹${due.reduce((s,x)=>s+x.amount,0)}</div><p class="mini">${due.length} due, next: ${esc(due[0].title)} on ${fmt(due[0].due_date)}</p>`:'<div class="big okc">All paid</div><p class="mini">No dues</p>',"fees")+ptmCard}
+   +card("Fees",due.length?`<div class="big">₹${due.reduce((s,x)=>s+x.amount,0)}</div><p class="mini">${due.length} due, next: ${esc(due[0].title)} on ${fmt(due[0].due_date)}</p>`:'<div class="big okc">All paid</div><p class="mini">No dues</p>',"fees")
+   +(pl.length?card("Consent & polls",list(pl.slice(0,2),x=>`<p><b>${esc(x.title)}</b> <span class="badge">${esc(x.kind)}</span></p>`),"polls"):"")
+   +ptmCard}
  else if(isT){
-  const[rm,nt]=await Promise.all([g("diary","created_at",0,5),g("notices","created_at",0,3)]);
+  const[rm,nt,px]=await Promise.all([g("diary","created_at",0,5),g("notices","created_at",0,3),cachedFetch("home_proxies",()=>sb.from("substitutions").select("*").eq("sub_date",today()).eq("sub_teacher_id",me.id)).then(r=>r.data||[])]);
   top=bannerFor(rm.filter(r=>r.student_id===me.id),"myremarks");
   c=card("Your classes",list(asg,a=>`<p><b>${esc(a.class_name)}</b><br><small>${a.is_class_teacher?"Class teacher (all subjects)":"Subject teacher: "+esc(a.subject)}</small></p>`)+(asg.length?"":'<p class="mini">Ask the principal to assign your classes.</p>'))
-   +(ctCls.length?card("Attendance","<p>Mark today's attendance for your class.</p>","attendance"):"")+card("Latest notices",list(nt,x=>`<p><b>${esc(x.title)}</b><br><small class="mini">${fmt(x.created_at)}</small></p>`),"notices")+card("Leave requests","<p>Apply for leave or check approval status.</p>","tleaves")+ptmCard}
+   +(px.length?card("Today's proxy periods",list(px,x=>`<p><b>Period ${x.period} · ${esc(x.class_name)}</b>${x.subject?" ("+esc(x.subject)+")":""}<br><small class="mini">For ${esc(x.absent_teacher_name||"Teacher")}</small></p>`),"myschedule"):"")
+   +(ctCls.length?card("Attendance","<p>Mark today's attendance for your class.</p>","attendance"):"")+card("Latest notices",list(nt,x=>`<p><b>${esc(x.title)}</b><br><small class="mini">${fmt(x.created_at)}</small></p>`),"notices")+card("Classwork / Syllabus","<p>Post daily homework or update syllabus progress.</p>","classwork")+card("Leave & Salary","<p>Apply for leave or view salary slips.</p>","payroll")+ptmCard}
  else{
-  const[ad,fe,attToday,cm,tlv]=await Promise.all([
+  const[ad,fe,attToday,cm,tlv,gps]=await Promise.all([
    g("admissions"),g("fees"),
-   sb.from("attendance").select("student_id,present").eq("on_date",today()).then(r=>r.data||[]),
+   cachedFetch("home_att_"+today(),()=>sb.from("attendance").select("student_id,present").eq("on_date",today())).then(r=>r.data||[]),
    admin?g("complaints"):Promise.resolve([]),
-   admin?sb.from("teacher_leaves").select("id,status").eq("status","pending").then(r=>r.data||[]):Promise.resolve([])
+   admin?cachedFetch("home_tlv",()=>sb.from("teacher_leaves").select("id,status").eq("status","pending")).then(r=>r.data||[]):Promise.resolve([]),
+   cachedFetch("home_gps",()=>sb.from("gate_passes").select("id,status").eq("status","pending")).then(r=>r.data||[])
   ]);
   const stats=buildClassAttStats(attToday),unpaid=fe.filter(x=>!x.paid),unpaidAmt=unpaid.reduce((s,x)=>s+Number(x.amount||0),0),unpaidStu=new Set(unpaid.map(x=>x.student_id)).size,utrWait=unpaid.filter(x=>x.utr_no).length;
   const{onTime,late,overdue}=classifyFees(fe),denom=onTime.length+late.length+overdue.length,onPct=denom?Math.round((onTime.length/denom)*100):0,months=monthlyFeeStats(fe).filter(m=>m.pct!==null),best=months.length?months.reduce((a,b)=>b.pct>a.pct?b:a):null;
   c=card("Today's attendance",renderClassAttHTML(stats,false),"attendance")
    +card("Fees unpaid",`<div class="big ${unpaid.length?"errc":"okc"}">₹${unpaidAmt.toLocaleString("en-IN")}</div><p class="mini"><b>${unpaid.length}</b> unpaid fee${unpaid.length===1?"":"s"} · <b>${unpaidStu}</b> student${unpaidStu===1?"":"s"}</p>${utrWait?`<p class="mini"><b>${utrWait}</b> UTR waiting verification</p>`:""}`,"fees")
    +(admin?card("Fee timeliness",`<div class="big ${onPct>=75?"okc":"errc"}">${denom?onPct+"%":"—"}</div><p class="mini">paid on time (${onTime.length} on time, ${late.length} late, ${overdue.length} overdue)</p>${best?`<p class="mini">Best month: <b>${new Date(best.m+"-01").toLocaleDateString("en-IN",{month:"short",year:"numeric"})} (${best.pct}%)</b></p>`:""}`,"fees"):"")
+   +card("Gate passes",`<div class="big">${gps.length}</div><p class="mini">pending early pickup${gps.length===1?"":"s"}</p>`,"gatepass")
    +card("Students",`<div class="big">${students.length}</div><p class="mini">in ${new Set(students.filter(x=>x.class_name&&x.class_name!=="Graduated").map(x=>x.class_name)).size} classes</p>`,"roster")
    +(admin?card("Teacher leaves",`<div class="big">${tlv.length}</div><p class="mini">pending approval</p>`,"tleaves"):"")
    +card("New applications",`<div class="big">${ad.filter(x=>x.status==="new").length}</div>`,"admissions")
    +(admin?card("New complaints",`<div class="big">${cm.filter(x=>x.status==="new").length}</div>`,"complaints"):"")
    +ptmCard}
- el.innerHTML=top+quickApps+`<div class="dash">${c}</div>`}
+ el.innerHTML=(anyOffline&&offTs?offlineBar(offTs):"")+top+quickApps+`<div class="dash">${c}</div>`}
 
 // ---- Push notifications (100% Free Web Push + Android APK Native Bridge) ----
 function b64(s){const r=atob((s+"=".repeat((4-s.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))}
@@ -780,9 +826,9 @@ function renderStudentCal(sec){
 }
 
 async function attend(el){const $=id=>el.querySelector("#"+id)||document.getElementById(id);
- if(!staff){const{data}=await sb.from("attendance").select("*").order("on_date",{ascending:false}).limit(365);const a=data||[],p=a.filter(x=>x.present).length;
+ if(!staff){const res=await cachedFetch("att_self",()=>sb.from("attendance").select("*").order("on_date",{ascending:false}).limit(365));const a=res.data||[],p=a.filter(x=>x.present).length;
   window._stuAttMap=Object.fromEntries(a.map(x=>[x.on_date,x.present]));
-  el.innerHTML=`<div class="card"><h2>My attendance</h2><div class="stat"><b>${a.length?Math.round(p/a.length*100):0}%</b>present</div><div class="stat"><b>${a.length-p}</b>absent days</div><div id="stCal"></div></div><div class="card"><h3>Recent history</h3><table><tr><th>Date</th><th>Status</th></tr>${a.slice(0,30).map(x=>`<tr><td>${fmt(x.on_date)}</td><td><span class="badge ${x.present?"g":"r"}">${x.present?"Present":"Absent"}</span></td></tr>`).join("")}</table></div>`;
+  el.innerHTML=(res.offline&&res.ts?offlineBar(res.ts):"")+`<div class="card"><h2>My attendance</h2><div class="stat"><b>${a.length?Math.round(p/a.length*100):0}%</b>present</div><div class="stat"><b>${a.length-p}</b>absent days</div><div id="stCal"></div></div><div class="card"><h3>Recent history</h3><table><tr><th>Date</th><th>Status</th></tr>${a.slice(0,30).map(x=>`<tr><td>${fmt(x.on_date)}</td><td><span class="badge ${x.present?"g":"r"}">${x.present?"Present":"Absent"}</span></td></tr>`).join("")}</table></div>`;
   renderStudentCal(el);return}
 
  const ovHTML=mgr?`<div class="card"><h2>Daily attendance by class</h2><p class="mini">Tap a class to jump directly to marking its attendance.</p><label>Date<input id="attOvDate" type="date" value="${ATT_DATE||today()}"></label><div id="attOv"><p class="mini">Loading…</p></div></div>`:"";
@@ -832,7 +878,7 @@ async function docsUI(el){const $=id=>el.querySelector("#"+id)||document.getElem
  $("pid").onclick=()=>go("id");$("pad").onclick=()=>go("admit");
 }
 
-async function refreshPeople(){const r=await sb.from("profiles").select("id,full_name,class_name,roll_no,role,login_id,phone,photo_path,admission_no,blood_group,dob,parent_name,address").order("class_name").order("roll_no");ALLP=r.data||[];students=ALLP.filter(x=>x.role==="student")}
+async function refreshPeople(){const r=await cachedFetch("all_people",()=>sb.from("profiles").select("id,full_name,class_name,roll_no,role,login_id,phone,photo_path,admission_no,blood_group,dob,parent_name,address,bus_route_id,bus_stop,fee_concession_pct,fee_concession_amt,concession_note,allergies,medical_notes,emergency_contact,doctor_info,height_cm,weight_kg,health_updated_at").order("class_name").order("roll_no"));ALLP=r.data||[];students=ALLP.filter(x=>x.role==="student")}
 function normClass(x){const t=String(x||"").trim().toLowerCase().replace(/[._]/g," ").replace(/\s+/g," ");if(!t)return"";
  if(/^pre[- ]?nursery$/.test(t))return"Pre-Nursery";if(t==="nursery")return"Nursery";if(t==="lkg")return"LKG";if(t==="ukg")return"UKG";
  const m=/^(?:class|std|standard)?\s*(\d{1,2})(?:st|nd|rd|th)?$/.exec(t);return m&&+m[1]>=1&&+m[1]<=10?"Class "+(+m[1]):""}
@@ -874,8 +920,342 @@ function photosUI(el){const $=id=>el.querySelector("#"+id)||document.getElementB
 async function people(el){await refreshPeople();el.innerHTML=addStudentCard(CLASSES)+addTeacherCard()+bulkImportCard()+promoteClassCard()+'<div class="card" id="plist"></div>';renderPeople(el)}
 function renderPeople(el){const R=dev?["student","teacher","admin","principal","developer"]:["student","teacher","admin","principal"],box=el.querySelector("#plist");if(!box)return;
  box.innerHTML=`<h2>People (${ALLP.length})</h2><p class="mini">Change a role or class, add a photo, edit ID card info, or set Login ID and password.</p><div style="overflow-x:auto"><table><tr><th>Name</th><th>Login ID</th><th>Role</th><th>Class</th><th>Phone</th><th></th></tr>${ALLP.map(u=>`<tr><td><span class="av sm" data-photo="${esc(u.photo_path||"")}">${esc((u.full_name||"?").trim()[0])}</span> ${esc(u.full_name)}</td><td>${esc(u.login_id||"")}</td><td><select data-u="${u.id}" data-k="role">${R.concat(R.includes(u.role)?[]:[u.role]).map(r=>`<option ${r===u.role?"selected":""}>${r}</option>`).join("")}</select></td><td><select data-u="${u.id}" data-k="class_name"><option value="">-</option>${CLASSES.map(c=>`<option ${c===u.class_name?"selected":""}>${esc(c)}</option>`).join("")}<option value="Graduated" ${u.class_name==="Graduated"?"selected":""}>Graduated</option></select></td><td style="white-space:nowrap">${esc(u.phone||"")}${callWaBtns(u.phone,u.full_name)}</td><td style="white-space:nowrap"><button class="btn small ghost" data-idcard="${u.id}">ID details</button> <button class="btn small" data-ph="${u.id}">Photo</button> ${u.role==="developer"&&!dev?"":`<button class="btn small" data-cred="${u.id}">Login &amp; password</button>`}</td></tr>`).join("")}</table></div>`;hydratePhotos(box)}
-const TB=["teacher_assignments","profiles","admissions","ptm_dates","notices","events","timetable","attendance","diary","fees","results","transport","toppers","teacher_leaves","gallery_photos","reviews","school_settings"];
+const TB=["teacher_assignments","profiles","admissions","ptm_dates","notices","events","timetable","attendance","diary","fees","results","transport","toppers","teacher_leaves","gallery_photos","reviews","school_settings","classwork","classwork_done","syllabus_topics","substitutions","gate_passes","staff_attendance","staff_salaries","salary_slips","school_holidays","school_polls","poll_responses"];
 function devData(el){const $=id=>el.querySelector("#"+id)||document.getElementById(id);el.innerHTML=`<div class="card"><h2>Developer console</h2><p>Raw view of every table. Deleting here is permanent.</p><select id="dt">${TB.map(t=>`<option>${t}</option>`).join("")}</select><button class="btn small" id="dx">Export JSON</button><div id="dr"></div></div>`;$("dt").onchange=()=>{CUR=el;devDraw()};
  $("dx").onclick=async()=>{const{data}=await sb.from($("dt").value).select("*");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));a.download=$("dt").value+".json";a.click()};CUR=el;devDraw()}
 async function devDraw(){const box=CUR,$=id=>box.querySelector("#"+id);const{data}=await sb.from($("dt").value).select("*").limit(200),ks=data&&data[0]?Object.keys(data[0]):[];$("dr").innerHTML=data&&data.length?`<table><tr>${ks.map(k=>`<th>${esc(k)}</th>`).join("")}<th></th></tr>${data.map(r=>`<tr>${ks.map(k=>`<td>${esc(String(r[k]??"").slice(0,40))}</td>`).join("")}<td>${r.id&&$("dt").value!=="profiles"?`<button class="btn small danger" data-xdel="${r.id}">Delete</button>`:""}</td></tr>`).join("")}</table>`:"<p>This table is empty.</p>"}
+
+/* ---------- Helper: Assigned Proxy Periods inside My Schedule ---------- */
+async function renderMyProxies(el){
+ const r=await cachedFetch("my_proxies",()=>sb.from("substitutions").select("*").eq("sub_teacher_id",me.id).gte("sub_date",today()).order("sub_date"));
+ const list=r.data||[];if(!list.length)return;
+ el.insertAdjacentHTML("beforeend",`<div class="card" style="margin-top:14px"><h3>Assigned proxy / substitution periods</h3>${list.map(x=>`<div class="item"><h3>${fmt(x.sub_date)} · Period ${x.period} · ${esc(x.class_name)}</h3><small>${x.subject?esc(x.subject)+" · ":""}Substituting for ${esc(x.absent_teacher_name||"Teacher")}</small>${x.note?`<p>${esc(x.note)}</p>`:""}</div>`).join("")}</div>`);
+}
+
+/* ---------- 1. Classwork & Daily Homework Diary ---------- */
+async function classworkUI(el){
+ el.innerHTML='<p class="mini">Loading…</p>';
+ const canPost=mgr||(isT&&myCls.length>0),clsAllowed=mgr?CLASSES:myCls;
+ const[cwR,doneR]=await Promise.all([
+  cachedFetch("classwork",()=>sb.from("classwork").select("*").order("created_at",{ascending:false}).limit(100)),
+  cachedFetch("cw_done",()=>sb.from("classwork_done").select("*"))
+ ]);
+ if(cwR.err&&!cwR.data){el.innerHTML=`<div class="msg error">${esc(cwR.err.message)}</div>`;return}
+ const rows=cwR.data||[],doneRows=doneR.data||[],myDone=new Set(doneRows.filter(d=>d.student_id===me.id).map(d=>d.classwork_id));
+ const doneCnt={};doneRows.forEach(d=>{doneCnt[d.classwork_id]=(doneCnt[d.classwork_id]||0)+1});
+ const form=!canPost||cwR.offline?"":`<details class="addbox"><summary>+ Post classwork or homework</summary><div class="card"><div class="row2"><label>Type<select id="cw_tp"><option value="Homework">Homework</option><option value="Classwork">Classwork</option></select></label><label>Class<select id="cw_cl">${clsAllowed.map(c=>`<option>${esc(c)}</option>`).join("")}</select></label></div><div class="row2"><label>Subject<input id="cw_sj" placeholder="e.g. Mathematics"></label><label>Due date (optional)<input id="cw_du" type="date"></label></div><label>Title<input id="cw_ti" placeholder="e.g. Exercise 4.2 Questions 1-5"></label><label>Details / instructions<textarea id="cw_de" rows="3"></textarea></label><label>Photo or PDF attachment (optional)<input type="file" id="cw_fl" accept="image/*,.pdf"></label><button type="button" class="btn" id="cw_sv">Save</button> <button type="button" class="btn ghost" data-cancel="1">Cancel</button><div class="msg" id="cw_m"></div></div></details>`;
+ const cards=rows.map(r=>{
+  const isDone=myDone.has(r.id),att=r.attachment_url?(/\.pdf(\?|$)/i.test(r.attachment_url)?`<p><a class="btn small ghost" href="${esc(r.attachment_url)}" target="_blank" rel="noopener">Open PDF attachment ↗</a></p>`:`<p><a href="${esc(r.attachment_url)}" target="_blank" rel="noopener"><img src="${esc(r.attachment_url)}" alt="" style="max-width:220px;border-radius:10px;border:1px solid var(--line)"></a></p>`):"";
+  const act=!staff?`<button type="button" class="btn small ${isDone?"ok":"ghost"}" data-cwdone="${r.id}" data-val="${isDone?"0":"1"}">${isDone?"✓ Done":"Mark as Done"}</button> `:"";
+  const delB=(mgr||(isT&&r.teacher_id===me.id))?`<button type="button" class="btn small danger" data-cwdel="${r.id}">Delete</button>`:"";
+  return item(`${r.subject} · ${r.title}`,`<span class="badge ${r.work_type==="Homework"?"w":""}">${esc(r.work_type)}</span> ${staff?`· <b>${esc(r.class_name)}</b> `:""}· Posted ${fmt(r.created_at)}${r.due_date?" · Due "+fmt(r.due_date):""}${r.teacher_name?" · "+esc(r.teacher_name):""}${staff&&doneCnt[r.id]?` · <span class="badge g">${doneCnt[r.id]} done</span>`:""}`,r.details,att+act+shareBtn(`${r.work_type}: ${r.subject} - ${r.title}`,r.details,r.attachment_url||"")+" "+delB);
+ }).join("")||'<p class="mini">No classwork or homework posted yet.</p>';
+ el.innerHTML=(cwR.offline&&cwR.ts?offlineBar(cwR.ts):"")+form+`<div class="list">${cards}</div>`;
+ if(el.querySelector("#cw_sv"))el.querySelector("#cw_sv").onclick=async()=>{
+  const m=el.querySelector("#cw_m"),sj=el.querySelector("#cw_sj").value.trim(),ti=el.querySelector("#cw_ti").value.trim(),de=el.querySelector("#cw_de").value.trim(),du=el.querySelector("#cw_du").value||null,cl=el.querySelector("#cw_cl").value,tp=el.querySelector("#cw_tp").value,fl=el.querySelector("#cw_fl").files[0];
+  if(!sj||!ti||!de){m.className="msg error";m.textContent="Fill Subject, Title, and Details.";return}
+  let attUrl=null;m.className="msg";m.textContent="Saving…";
+  if(fl){try{const isImg=fl.type.startsWith("image/"),blob=isImg?await shrink(fl,1200):fl,ext=isImg?"jpg":"pdf",path=`classwork/${Date.now()}_${Math.random().toString(36).slice(2,6)}.${ext}`,up=await sb.storage.from("erp_files").upload(path,blob,{upsert:true,contentType:isImg?"image/jpeg":(fl.type||"application/pdf")});if(up.error)throw up.error;attUrl=sb.storage.from("erp_files").getPublicUrl(path).data.publicUrl}catch(e){m.className="msg error";m.textContent="Upload failed: "+(e.message||"Error");return}}
+  const{error}=await sb.from("classwork").insert({class_name:cl,subject:sj,work_type:tp,title:ti,details:de,due_date:du,attachment_url:attUrl,teacher_name:me.full_name||"Teacher"});
+  m.className=error?"msg error":"msg ok";m.textContent=error?error.message:"Saved.";if(!error){toast("Saved");classworkUI(el)}
+ };
+ el.querySelectorAll("[data-cwdone]").forEach(btn=>btn.onclick=async()=>{
+  const id=+btn.dataset.cwdone,set=btn.dataset.val==="1";
+  if(set)await sb.from("classwork_done").upsert({classwork_id:id,student_id:me.id},{onConflict:"classwork_id,student_id"});
+  else await sb.from("classwork_done").delete().eq("classwork_id",id).eq("student_id",me.id);
+  classworkUI(el);
+ });
+ el.querySelectorAll("[data-cwdel]").forEach(btn=>btn.onclick=async()=>{if(!confirm("Delete this entry?"))return;await sb.from("classwork").delete().eq("id",btn.dataset.cwdel);classworkUI(el)});
+}
+
+/* ---------- 2. Syllabus Tracker ---------- */
+async function syllabusUI(el){
+ el.innerHTML='<p class="mini">Loading…</p>';
+ const canEdit=mgr||(isT&&myCls.length>0),clsAllowed=mgr?CLASSES:myCls;
+ const res=await cachedFetch("syllabus",()=>sb.from("syllabus_topics").select("*").order("class_name").order("subject").order("id"));
+ if(res.err&&!res.data){el.innerHTML=`<div class="msg error">${esc(res.err.message)}</div>`;return}
+ const rows=res.data||[],by={};
+ rows.forEach(r=>(by[r.class_name+"|"+r.subject]??=[]).push(r));
+ const addForm=!canEdit||res.offline?"":`<details class="addbox"><summary>+ Add syllabus chapter</summary><div class="card"><div class="row2"><label>Class<select id="sy_cl">${clsAllowed.map(c=>`<option>${esc(c)}</option>`).join("")}</select></label><label>Subject<input id="sy_sj" placeholder="e.g. Science"></label></div><label>Chapter / topic<input id="sy_ch" placeholder="e.g. Ch 3: Electricity & Circuits"></label><div class="row2"><label>Status<select id="sy_st"><option>Pending</option><option>Ongoing</option><option>Completed</option></select></label><label>Progress (%)<input id="sy_pc" type="number" min="0" max="100" value="0"></label></div><label>Notes (optional)<input id="sy_nt" placeholder="e.g. Revision test next week"></label><button type="button" class="btn" id="sy_sv">Save</button> <button type="button" class="btn ghost" data-cancel="1">Cancel</button><div class="msg" id="sy_m"></div></div></details>`;
+ const cards=Object.entries(by).map(([k,list])=>{
+  const[cl,sj]=k.split("|"),avg=Math.round(list.reduce((s,x)=>s+Number(x.progress_pct||0),0)/list.length);
+  const clsC=avg<40?"low":avg<80?"mid":"high";
+  return `<div class="card"><h3>${esc(sj)} ${staff?`<span class="badge">${esc(cl)}</span>`:""}</h3><div class="att-row-top"><span class="mini">${list.filter(x=>x.status==="Completed").length} of ${list.length} chapters completed</span><b>${avg}%</b></div><div class="att-bar ${clsC}" style="margin-bottom:10px"><span style="width:${avg}%"></span></div>${list.map(t=>{
+   const bc=t.status==="Completed"?"g":t.status==="Ongoing"?"w":"";
+   const ed=(mgr||(isT&&myCls.includes(t.class_name)))&&!res.offline?`<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px"><button type="button" class="btn small ghost" data-syst="Pending:0:${t.id}">Pending</button><button type="button" class="btn small ghost" data-syst="Ongoing:50:${t.id}">Ongoing 50%</button><button type="button" class="btn small ok" data-syst="Completed:100:${t.id}">Completed</button><button type="button" class="btn small danger" data-sydel="${t.id}">Delete</button></div>`:"";
+   return `<div class="item"><b>${esc(t.chapter)}</b> · <span class="badge ${bc}">${esc(t.status)} (${t.progress_pct}%)</span>${t.notes?`<br><small>${esc(t.notes)}</small>`:""}${ed}</div>`;
+  }).join("")}</div>`;
+ }).join("")||'<p class="mini">No syllabus chapters added yet.</p>';
+ el.innerHTML=(res.offline&&res.ts?offlineBar(res.ts):"")+addForm+cards;
+ if(el.querySelector("#sy_st"))el.querySelector("#sy_st").onchange=e=>{const pc=el.querySelector("#sy_pc");if(e.target.value==="Completed")pc.value=100;else if(e.target.value==="Ongoing"&&+pc.value===0)pc.value=50;else if(e.target.value==="Pending")pc.value=0};
+ if(el.querySelector("#sy_sv"))el.querySelector("#sy_sv").onclick=async()=>{
+  const m=el.querySelector("#sy_m"),cl=el.querySelector("#sy_cl").value,sj=el.querySelector("#sy_sj").value.trim(),ch=el.querySelector("#sy_ch").value.trim(),st=el.querySelector("#sy_st").value,pc=Math.max(0,Math.min(100,+el.querySelector("#sy_pc").value||0)),nt=el.querySelector("#sy_nt").value.trim()||null;
+  if(!sj||!ch){m.className="msg error";m.textContent="Enter Subject and Chapter.";return}
+  const{error}=await sb.from("syllabus_topics").insert({class_name:cl,subject:sj,chapter:ch,status:st,progress_pct:pc,notes:nt});
+  m.className=error?"msg error":"msg ok";m.textContent=error?error.message:"Saved.";if(!error){toast("Saved");syllabusUI(el)}
+ };
+ el.querySelectorAll("[data-syst]").forEach(b=>b.onclick=async()=>{const[st,pc,id]=b.dataset.syst.split(":");await sb.from("syllabus_topics").update({status:st,progress_pct:+pc,updated_at:new Date().toISOString()}).eq("id",id);syllabusUI(el)});
+ el.querySelectorAll("[data-sydel]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this chapter?"))return;await sb.from("syllabus_topics").delete().eq("id",b.dataset.sydel);syllabusUI(el)});
+}
+
+/* ---------- 3. Substitution / Proxy Teacher Planner (Principal / Developer) ---------- */
+async function substitutionsUI(el){
+ const dt=el.dataset.dt||today();el.dataset.dt=dt;
+ const dn=DAYS[(new Date(dt).getDay()+6)%7]||"";
+ const TCH=ALLP.filter(x=>x.role==="teacher");
+ el.innerHTML='<p class="mini">Loading…</p>';
+ const[ttR,lvR,subR]=await Promise.all([sb.from("timetable").select("*").order("period"),sb.from("teacher_leaves").select("*").lte("from_date",dt).gte("to_date",dt),sb.from("substitutions").select("*").eq("sub_date",dt).order("period")]);
+ const tt=ttR.data||[],lvs=(lvR.data||[]).filter(l=>l.status!=="rejected"),subs=subR.data||[];
+ const onLeaveIds=new Set(lvs.map(l=>l.teacher_id));
+ const selTid=el.dataset.tid||(lvs[0]?.teacher_id)||(TCH[0]?.id||"");el.dataset.tid=selTid;
+ const periods=dn?tt.filter(r=>r.teacher_id===selTid&&r.day===dn).sort((a,b)=>a.period-b.period):[];
+ const periodRows=periods.map(p=>{
+  const existing=subs.find(s=>s.class_name===p.class_name&&s.period===p.period);
+  const busyMap=new Map();
+  if(dn)tt.filter(x=>x.day===dn&&x.period===p.period&&x.teacher_id).forEach(x=>busyMap.set(x.teacher_id,x.class_name));
+  subs.filter(x=>x.period===p.period).forEach(x=>busyMap.set(x.sub_teacher_id,"Proxy: "+x.class_name));
+  const opts=TCH.filter(t=>t.id!==selTid).map(t=>{
+   const busy=busyMap.get(t.id),away=onLeaveIds.has(t.id);
+   const tag=away?"On leave":busy?`Busy (${busy})`:"Free";
+   return `<option value="${esc(t.id)}" ${existing&&existing.sub_teacher_id===t.id?"selected":""}>${esc(t.full_name)} · ${tag}</option>`;
+  }).join("");
+  return `<tr><td><b>P${p.period}</b><br><small class="mini">${esc(p.time||"")}</small></td><td><b>${esc(p.class_name)}</b><br><small>${esc(p.subject)}</small></td><td><select data-subp="${p.period}" data-subc="${esc(p.class_name)}" data-subsj="${esc(p.subject)}">${opts}</select></td><td><button type="button" class="btn small ok" data-assignp="${p.period}:${esc(p.class_name)}">${existing?"Update":"Assign"}</button></td></tr>`;
+ }).join("");
+ el.innerHTML=`<div class="card"><h2>Plan proxy teachers</h2><div class="row2"><label>Date<input type="date" id="px_dt" value="${esc(dt)}"></label><label>Absent teacher<select id="px_t">${TCH.map(t=>`<option value="${esc(t.id)}" ${t.id===selTid?"selected":""}>${esc(t.full_name)}${onLeaveIds.has(t.id)?" (On Leave)":""}</option>`).join("")}</select></label></div><p class="mini">Weekday: <b>${dn||"Sunday (No regular periods)"}</b>${lvs.length?` · ${lvs.length} teacher leave(s) on this date`:""}</p>${periods.length?`<div style="overflow-x:auto"><table><tr><th>Period</th><th>Class &amp; Subject</th><th>Substitute Teacher</th><th></th></tr>${periodRows}</table></div>`:'<p class="mini">No scheduled timetable periods for this teacher on this day.</p>'}</div>
+ <div class="card"><h2>Assigned substitutions on ${fmt(dt)}</h2>${subs.length?subs.map(s=>item(`Period ${s.period} · ${s.class_name}`,`${s.subject?esc(s.subject)+" · ":""}Proxy: <b>${esc(s.sub_teacher_name)}</b> (for ${esc(s.absent_teacher_name)})`,"",`<button type="button" class="btn small danger" data-pxdel="${s.id}">Remove</button>`)).join(""):'<p class="mini">None assigned for this date yet.</p>'}</div>`;
+ el.querySelector("#px_dt").onchange=e=>{el.dataset.dt=e.target.value||today();substitutionsUI(el)};
+ el.querySelector("#px_t").onchange=e=>{el.dataset.tid=e.target.value;substitutionsUI(el)};
+ el.querySelectorAll("[data-assignp]").forEach(btn=>btn.onclick=async()=>{
+  const[per,cls]=btn.dataset.assignp.split(":"),sel=el.querySelector(`select[data-subp="${per}"][data-subc="${cls}"]`);
+  const subT=TCH.find(t=>t.id===sel.value),absT=TCH.find(t=>t.id===selTid);if(!subT)return;
+  const{error}=await sb.from("substitutions").upsert({sub_date:dt,class_name:cls,period:+per,subject:sel.dataset.subsj||null,absent_teacher_id:selTid||null,absent_teacher_name:absT?absT.full_name:null,sub_teacher_id:subT.id,sub_teacher_name:subT.full_name},{onConflict:"sub_date,class_name,period"});
+  if(error){alert(error.message);return}toast("Proxy assigned");substitutionsUI(el);
+ });
+ el.querySelectorAll("[data-pxdel]").forEach(btn=>btn.onclick=async()=>{await sb.from("substitutions").delete().eq("id",btn.dataset.pxdel);substitutionsUI(el)});
+}
+
+/* ---------- 4. Early Pickup / Gate Pass ---------- */
+async function gatepassUI(el){
+ el.innerHTML='<p class="mini">Loading…</p>';
+ const res=await cachedFetch("gatepass",()=>sb.from("gate_passes").select("*").order("created_at",{ascending:false}));
+ if(res.err&&!res.data){el.innerHTML=`<div class="msg error">${esc(res.err.message)}</div>`;return}
+ const rows=res.data||[],canReview=(mgr||(isT&&ctCls.length>0))&&!res.offline;
+ const stuForm=!staff&&!res.offline?`<details class="addbox" open><summary>+ Request early pickup / gate pass</summary><div class="card"><div class="row2"><label>Pickup date<input type="date" id="gp_dt" value="${today()}"></label><label>Time<input type="text" id="gp_tm" placeholder="e.g. 12:30 PM"></label></div><div class="row2"><label>Authorized person's name<input id="gp_pn" placeholder="Who will pick up?"></label><label>Relation<select id="gp_pr"><option>Father</option><option>Mother</option><option>Grandparent</option><option>Guardian</option><option>Other</option></select></label></div><label>Pickup person phone<input type="tel" id="gp_ph" value="${esc(me.phone||"")}"></label><label>Reason<textarea id="gp_rs" rows="2" placeholder="e.g. Doctor appointment"></textarea></label><button type="button" class="btn" id="gp_sv">Submit gate pass request</button><div class="msg" id="gp_m"></div></div></details>`:"";
+ const cards=rows.map(g=>{
+  const bc=g.status==="approved"||g.status==="picked_up"?"g":g.status==="rejected"?"r":"w";
+  const codeBox=g.pass_code&&(g.status==="approved"||g.status==="picked_up")?`<div class="credcard" style="margin:6px 0"><span>Gate Pass Code</span> <code style="font-size:1.25rem;letter-spacing:2px">${esc(g.pass_code)}</code></div>`:"";
+  const revActs=canReview?`<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${g.status==="pending"?`<button type="button" class="btn small ok" data-gpst="approved:${g.id}">Approve &amp; Issue Code</button><button type="button" class="btn small danger" data-gpst="rejected:${g.id}">Reject</button>`:""}${g.status==="approved"?`<button type="button" class="btn small" data-gpst="picked_up:${g.id}">Mark Picked Up</button>`:""}${callWaBtns(g.person_phone,g.person_name)}<button type="button" class="btn small ghost" data-gpdel="${g.id}">Delete</button></div>`:(!staff&&g.status==="pending"?`<button type="button" class="btn small danger" data-gpdel="${g.id}">Cancel request</button>`:"");
+  return item(`${g.student_name||"Student"} · ${fmt(g.pickup_date)} at ${g.pickup_time}`,`${g.class_name?esc(g.class_name)+" · ":""}Pickup by <b>${esc(g.person_name)}</b> (${esc(g.person_relation)})${g.person_phone?" · "+esc(g.person_phone):""} · <span class="badge ${bc}">${esc(g.status.replace("_"," ").toUpperCase())}</span>`,g.reason,codeBox+revActs);
+ }).join("")||'<p class="mini">No gate pass requests yet.</p>';
+ el.innerHTML=(res.offline&&res.ts?offlineBar(res.ts):"")+stuForm+`<div class="list">${cards}</div>`;
+ if(el.querySelector("#gp_sv"))el.querySelector("#gp_sv").onclick=async()=>{
+  const m=el.querySelector("#gp_m"),dt=el.querySelector("#gp_dt").value,tm=el.querySelector("#gp_tm").value.trim(),pn=el.querySelector("#gp_pn").value.trim(),pr=el.querySelector("#gp_pr").value,ph=el.querySelector("#gp_ph").value.trim()||null,rs=el.querySelector("#gp_rs").value.trim();
+  if(!dt||!tm||!pn||!rs){m.className="msg error";m.textContent="Fill date, time, pickup person name, and reason.";return}
+  const{error}=await sb.from("gate_passes").insert({student_name:me.full_name,class_name:me.class_name,pickup_date:dt,pickup_time:tm,person_name:pn,person_relation:pr,person_phone:ph,reason:rs});
+  m.className=error?"msg error":"msg ok";m.textContent=error?error.message:"Request submitted.";if(!error){toast("Gate pass requested");gatepassUI(el)}
+ };
+ el.querySelectorAll("[data-gpst]").forEach(b=>b.onclick=async()=>{
+  const[st,id]=b.dataset.gpst.split(":"),patch={status:st,reviewed_by:me.full_name||"Staff"};
+  if(st==="approved")patch.pass_code=String(Math.floor(1000+Math.random()*9000));
+  await sb.from("gate_passes").update(patch).eq("id",id);toast("Gate pass "+st.replace("_"," "));gatepassUI(el);
+ });
+ el.querySelectorAll("[data-gpdel]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this gate pass?"))return;await sb.from("gate_passes").delete().eq("id",b.dataset.gpdel);gatepassUI(el)});
+}
+
+/* ---------- 5. Student Health & Emergency Card ---------- */
+async function healthUI(el){
+ const stuList=staff?students.filter(s=>mgr||ctCls.includes(s.class_name)).sort((a,b)=>a.full_name.localeCompare(b.full_name)):[me];
+ if(!stuList.length){el.innerHTML='<div class="card"><p class="mini">No students in your class yet.</p></div>';return}
+ const sid=el.dataset.sid&&stuList.some(s=>s.id===el.dataset.sid)?el.dataset.sid:stuList[0].id;el.dataset.sid=sid;
+ const st=stuList.find(s=>s.id===sid)||me;
+ const selHTML=staff?`<div class="card"><label style="margin-top:0">Select student<select id="hl_stu">${stuList.map(s=>`<option value="${esc(s.id)}" ${s.id===sid?"selected":""}>${esc(s.full_name)} (${esc(s.class_name||"?")})</option>`).join("")}</select></label></div>`:"";
+ const cardSummary=`<div class="card"><h2>Medical &amp; Emergency Card</h2><div class="fee-kpis"><div class="fee-kpi"><b class="errc">${esc(st.blood_group||"—")}</b><small>Blood group</small></div><div class="fee-kpi"><b>${esc(st.height_cm||"—")}</b><small>Height (cm)</small></div><div class="fee-kpi"><b>${esc(st.weight_kg||"—")}</b><small>Weight (kg)</small></div><div class="fee-kpi"><b>${st.health_updated_at?fmt(st.health_updated_at):"—"}</b><small>Last updated</small></div></div><p><b>Allergies:</b> ${esc(st.allergies||"None reported")}<br><b>Medical conditions / notes:</b> ${esc(st.medical_notes||"None reported")}<br><b>Emergency contact:</b> ${esc(st.emergency_contact||st.phone||"—")} ${callWaBtns(st.emergency_contact||st.phone,st.full_name)}<br><b>Doctor / hospital info:</b> ${esc(st.doctor_info||"Not set")}</p></div>`;
+ el.innerHTML=selHTML+cardSummary+`<div class="card"><h3>${staff?"Update student health details":"Update allergy / emergency info"}</h3><div class="row2"><label>Blood group<select id="hl_bg">${BLOODS.map(b=>`<option value="${b}" ${b===(st.blood_group||"")?"selected":""}>${b||"- Select -"}</option>`).join("")}</select></label><label>Emergency contact phone<input id="hl_ec" type="tel" value="${esc(st.emergency_contact||st.phone||"")}"></label></div><div class="row2"><label>Height (cm)<input id="hl_ht" value="${esc(st.height_cm||"")}" placeholder="e.g. 132"></label><label>Weight (kg)<input id="hl_wt" value="${esc(st.weight_kg||"")}" placeholder="e.g. 28"></label></div><label>Allergies (food, medicine, dust)<input id="hl_al" value="${esc(st.allergies||"")}" placeholder="e.g. Peanuts / None"></label><label>Medical conditions / instructions<textarea id="hl_md" rows="2" placeholder="e.g. Asthma inhaler in bag">${esc(st.medical_notes||"")}</textarea></label><label>Family doctor / hospital preference<input id="hl_dr" value="${esc(st.doctor_info||"")}" placeholder="Name &amp; phone (optional)"></label><button type="button" class="btn" id="hl_sv">Save health card</button><div class="msg" id="hl_m"></div></div>`;
+ if(el.querySelector("#hl_stu"))el.querySelector("#hl_stu").onchange=e=>{el.dataset.sid=e.target.value;healthUI(el)};
+ el.querySelector("#hl_sv").onclick=async()=>{
+  const patch={blood_group:el.querySelector("#hl_bg").value||null,emergency_contact:el.querySelector("#hl_ec").value.trim()||null,height_cm:el.querySelector("#hl_ht").value.trim()||null,weight_kg:el.querySelector("#hl_wt").value.trim()||null,allergies:el.querySelector("#hl_al").value.trim()||null,medical_notes:el.querySelector("#hl_md").value.trim()||null,doctor_info:el.querySelector("#hl_dr").value.trim()||null,health_updated_at:new Date().toISOString()};
+  const{error}=await sb.from("profiles").update(patch).eq("id",st.id);
+  const m=el.querySelector("#hl_m");m.className=error?"msg error":"msg ok";m.textContent=error?error.message:"Health card updated.";
+  if(!error){Object.assign(st,patch);if(st.id===me.id)Object.assign(me,patch);toast("Saved");healthUI(el)}
+ };
+}
+
+/* ---------- 6. Staff Attendance & Salary Slips ---------- */
+async function payrollUI(el){
+ el.innerHTML='<p class="mini">Loading…</p>';
+ const dt=el.dataset.dt||today(),ym=el.dataset.ym||dt.slice(0,7);el.dataset.dt=dt;el.dataset.ym=ym;
+ if(!admin){
+  const[saR,slR]=await Promise.all([cachedFetch("sa_self",()=>sb.from("staff_attendance").select("*").eq("staff_id",me.id).order("on_date",{ascending:false}).limit(60)),cachedFetch("sl_self",()=>sb.from("salary_slips").select("*").eq("staff_id",me.id).order("month_ym",{ascending:false}))]);
+  const sa=saR.data||[],sl=slR.data||[];
+  el.innerHTML=(saR.offline&&saR.ts?offlineBar(saR.ts):"")+`<div class="card"><h2>My salary slips</h2>${sl.length?sl.map(s=>`<div class="item"><h3>${new Date(s.month_ym+"-01").toLocaleDateString("en-IN",{month:"long",year:"numeric"})} · ₹${Number(s.net_pay).toLocaleString("en-IN")}</h3><small>Present: ${s.present_days} · Half: ${s.half_days} · Leave: ${s.paid_leaves} · Absent: ${s.absent_days} · <span class="badge ${s.paid?"g":"w"}">${s.paid?"Paid "+fmt(s.paid_on):"Pending"}</span></small><button type="button" class="btn small" data-pslip="${s.id}">Print salary slip</button></div>`).join(""):'<p class="mini">No salary slips issued yet.</p>'}</div><div class="card"><h2>My recent attendance</h2>${sa.length?`<table><tr><th>Date</th><th>Status</th></tr>${sa.slice(0,30).map(x=>`<tr><td>${fmt(x.on_date)}</td><td><span class="badge ${x.status==="present"?"g":x.status==="absent"?"r":"w"}">${esc(x.status)}</span></td></tr>`).join("")}</table>`:'<p class="mini">No attendance marked yet.</p>'}</div>`;
+  el.querySelectorAll("[data-pslip]").forEach(b=>b.onclick=()=>{const s=sl.find(x=>String(x.id)===b.dataset.pslip);if(s)printDoc("salary",{slip:s,sigUrl:window.SCHOOL_SIG_URL})});
+  return;
+ }
+ const ST=ALLP.filter(x=>x.role==="teacher"||x.role==="admin");
+ const[saDayR,lvR,salCfgR,slMonthR]=await Promise.all([
+  sb.from("staff_attendance").select("*").eq("on_date",dt),
+  sb.from("teacher_leaves").select("*").eq("status","approved").lte("from_date",dt).gte("to_date",dt),
+  sb.from("staff_salaries").select("*"),
+  sb.from("salary_slips").select("*").eq("month_ym",ym).order("staff_name")
+ ]);
+ const dayMap=Object.fromEntries((saDayR.data||[]).map(x=>[x.staff_id,x.status])),lvIds=new Set((lvR.data||[]).map(x=>x.teacher_id));
+ const cfgMap=Object.fromEntries((salCfgR.data||[]).map(x=>[x.staff_id,x])),slips=slMonthR.data||[];
+ const attHTML=ST.length?`<table><tr><th>Staff</th><th>Status</th></tr>${ST.map(u=>{const def=dayMap[u.id]||(lvIds.has(u.id)?"leave":"present");return `<tr><td><b>${esc(u.full_name)}</b><br><small class="mini">${esc(u.role)}${lvIds.has(u.id)?" · Approved leave":""}</small></td><td><select data-stfa="${u.id}">${["present","half_day","leave","absent"].map(v=>`<option value="${v}" ${def===v?"selected":""}>${v.replace("_"," ")}</option>`).join("")}</select></td></tr>`}).join("")}</table><button type="button" class="btn" id="sa_save">Save staff attendance</button><div class="msg" id="sa_m"></div>`:'<p class="mini">No teachers/admin added yet.</p>';
+ const cfgRows=ST.map(u=>{const cf=cfgMap[u.id]||{};return `<tr><td><b>${esc(u.full_name)}</b></td><td><input type="number" style="min-width:84px" data-sc_b="${u.id}" value="${esc(cf.basic_pay||0)}"></td><td><input type="number" style="min-width:74px" data-sc_a="${u.id}" value="${esc(cf.allowances||0)}"></td><td><input type="number" style="min-width:74px" data-sc_d="${u.id}" value="${esc(cf.deductions||0)}"></td></tr>`}).join("");
+ el.innerHTML=`<div class="card"><h2>Daily staff attendance</h2><label>Date<input type="date" id="sa_dt" value="${esc(dt)}"></label>${attHTML}</div>
+ <div class="card"><h2>Monthly salary structure &amp; slips</h2><div class="row2"><label>Month<input type="month" id="sl_ym" value="${esc(ym)}"></label><label>Working days in month<input type="number" id="sl_wd" value="26" min="1" max="31"></label></div><div style="overflow-x:auto"><table><tr><th>Staff</th><th>Basic (₹)</th><th>Allowances (₹)</th><th>Fixed Ded. (₹)</th></tr>${cfgRows}</table></div><button type="button" class="btn small ghost" id="sc_save">Save salary structure</button> <button type="button" class="btn small ok" id="sl_gen">Generate / Refresh Monthly Slips</button><div class="msg" id="sl_m"></div></div>
+ <div class="card"><h2>Salary slips for ${esc(ym)}</h2>${slips.length?slips.map(s=>`<div class="item"><h3>${esc(s.staff_name)} · ₹${Number(s.net_pay).toLocaleString("en-IN")}</h3><small>Present ${s.present_days} · Half ${s.half_days} · Leave ${s.paid_leaves} · Absent ${s.absent_days} · <span class="badge ${s.paid?"g":"w"}">${s.paid?"Paid "+fmt(s.paid_on):"Pending"}</span></small><div>${!s.paid?`<button type="button" class="btn small ok" data-slpay="${s.id}">Mark paid</button> `:""}<button type="button" class="btn small" data-pslip="${s.id}">Print slip</button></div></div>`).join(""):'<p class="mini">No slips generated for this month yet.</p>'}</div>`;
+ el.querySelector("#sa_dt").onchange=e=>{el.dataset.dt=e.target.value||today();payrollUI(el)};
+ el.querySelector("#sl_ym").onchange=e=>{el.dataset.ym=e.target.value||ym;payrollUI(el)};
+ if(el.querySelector("#sa_save"))el.querySelector("#sa_save").onclick=async()=>{
+  const rows=[...el.querySelectorAll("[data-stfa]")].map(s=>({staff_id:s.dataset.stfa,on_date:dt,status:s.value}));
+  const{error}=await sb.from("staff_attendance").upsert(rows,{onConflict:"staff_id,on_date"});
+  const m=el.querySelector("#sa_m");m.className=error?"msg error":"msg ok";m.textContent=error?error.message:"Staff attendance saved.";if(!error)toast("Saved");
+ };
+ const saveCfg=async()=>{
+  const rows=ST.map(u=>({staff_id:u.id,basic_pay:+(el.querySelector(`[data-sc_b="${u.id}"]`)?.value||0),allowances:+(el.querySelector(`[data-sc_a="${u.id}"]`)?.value||0),deductions:+(el.querySelector(`[data-sc_d="${u.id}"]`)?.value||0),updated_at:new Date().toISOString()}));
+  const{error}=await sb.from("staff_salaries").upsert(rows,{onConflict:"staff_id"});return error;
+ };
+ el.querySelector("#sc_save").onclick=async()=>{const err=await saveCfg();const m=el.querySelector("#sl_m");m.className=err?"msg error":"msg ok";m.textContent=err?err.message:"Salary structure saved.";if(!err)toast("Saved")};
+ el.querySelector("#sl_gen").onclick=async()=>{
+  const m=el.querySelector("#sl_m"),wd=Math.max(1,+el.querySelector("#sl_wd").value||26);
+  const err=await saveCfg();if(err){m.className="msg error";m.textContent=err.message;return}
+  const{data:monthAtt}=await sb.from("staff_attendance").select("*").gte("on_date",ym+"-01").lte("on_date",ym+"-31");
+  const rows=ST.map(u=>{
+   const b=+(el.querySelector(`[data-sc_b="${u.id}"]`)?.value||0),al=+(el.querySelector(`[data-sc_a="${u.id}"]`)?.value||0),dd=+(el.querySelector(`[data-sc_d="${u.id}"]`)?.value||0);
+   const myA=(monthAtt||[]).filter(a=>a.staff_id===u.id);
+   const pres=myA.filter(a=>a.status==="present").length,half=myA.filter(a=>a.status==="half_day").length,lvs=myA.filter(a=>a.status==="leave").length,ab=myA.filter(a=>a.status==="absent").length;
+   const fullGross=b+al,payableDays=myA.length?Math.min(wd,pres+lvs+0.5*half):wd;
+   const earned=Math.round((fullGross*payableDays)/wd),net=Math.max(0,earned-dd);
+   return{staff_id:u.id,staff_name:u.full_name,designation:u.role==="admin"?"Administrator":"Teacher",month_ym:ym,working_days:wd,present_days:pres,half_days:half,absent_days:ab,paid_leaves:lvs,gross_pay:earned,deductions:dd,net_pay:net};
+  });
+  const{error}=await sb.from("salary_slips").upsert(rows,{onConflict:"staff_id,month_ym"});
+  m.className=error?"msg error":"msg ok";m.textContent=error?error.message:`Generated ${rows.length} salary slips for ${ym}.`;if(!error){toast("Slips generated");payrollUI(el)}
+ };
+ el.querySelectorAll("[data-slpay]").forEach(b=>b.onclick=async()=>{await sb.from("salary_slips").update({paid:true,paid_on:today()}).eq("id",b.dataset.slpay);toast("Marked paid");payrollUI(el)});
+ el.querySelectorAll("[data-pslip]").forEach(b=>b.onclick=()=>{const s=slips.find(x=>String(x.id)===b.dataset.pslip);if(s)printDoc("salary",{slip:s,sigUrl:window.SCHOOL_SIG_URL})});
+}
+
+/* ---------- 7. Transport & Student Bus Route Linking (No Boarding Alerts) ---------- */
+async function transportUI(el){
+ el.innerHTML='<p class="mini">Loading…</p>';
+ const res=await cachedFetch("transport",()=>sb.from("transport").select("*").order("route"));
+ if(res.err&&!res.data){el.innerHTML=`<div class="msg error">${esc(res.err.message)}</div>`;return}
+ const routes=res.data||[];
+ const myRoute=!staff&&me.bus_route_id?routes.find(r=>String(r.id)===String(me.bus_route_id)):null;
+ const stuBus=!staff?`<div class="card"><h2>My assigned bus</h2>${myRoute?`<p><b>${esc(myRoute.route)} · Bus ${esc(myRoute.bus_no)}</b><br>Pickup stop: <b>${esc(me.bus_stop||"Not set")}</b><br>Monthly fee: ₹${esc(myRoute.monthly_fee)}</p><p class="mini">Stops: ${esc(myRoute.stops)}</p>`:'<p class="mini">No bus route linked to your account yet. Contact the school office if your child uses school transport.</p>'}</div>`:"";
+ const addForm=mgr&&!res.offline?`<details class="addbox"><summary>+ Add bus route</summary><div class="card"><div class="row2"><label>Route name<input id="tr_rt" placeholder="e.g. Route 1 - Pipili"></label><label>Bus no.<input id="tr_bn" placeholder="e.g. OD-13-1234"></label></div><label>Stops<textarea id="tr_st" rows="2" placeholder="Stop 1, Stop 2, Stop 3"></textarea></label><label>Monthly fee (₹)<input type="number" id="tr_fe" min="0"></label><button type="button" class="btn" id="tr_sv">Save route</button> <button type="button" class="btn ghost" data-cancel="1">Cancel</button><div class="msg" id="tr_m"></div></div></details>`:"";
+ const clsFilt=el.dataset.cls||"all";el.dataset.cls=clsFilt;
+ const linkStu=students.filter(s=>clsFilt==="all"||s.class_name===clsFilt);
+ const linkHTML=mgr&&!res.offline?`<div class="card"><h2>Link students to bus routes</h2><p class="mini">Assign a school bus route and pickup stop to each student.</p><label>Filter class<select id="tr_cf"><option value="all">All classes</option>${CLASSES.map(c=>`<option ${clsFilt===c?"selected":""}>${esc(c)}</option>`).join("")}</select></label><div style="overflow-x:auto"><table><tr><th>Student</th><th>Bus route</th><th>Pickup stop</th><th></th></tr>${linkStu.map(s=>`<tr><td><b>${esc(s.full_name)}</b><br><small class="mini">${esc(s.class_name||"")}</small></td><td><select data-bsr="${s.id}"><option value="">None</option>${routes.map(r=>`<option value="${r.id}" ${String(s.bus_route_id)===String(r.id)?"selected":""}>${esc(r.route)} (₹${r.monthly_fee})</option>`).join("")}</select></td><td><input data-bss="${s.id}" value="${esc(s.bus_stop||"")}" placeholder="Stop name"></td><td><button type="button" class="btn small ok" data-bssv="${s.id}">Save</button></td></tr>`).join("")}</table></div></div>`:"";
+ const routeList=`<div class="card"><h2>All bus routes</h2>${routes.map(t=>item(`${t.route} · Bus ${t.bus_no}`,"₹"+t.monthly_fee+" per month",t.stops,mgr&&!res.offline?`<button type="button" class="btn small danger" data-trdel="${t.id}">Delete</button>`:"")).join("")||'<p class="mini">No routes added yet.</p>'}</div>`;
+ el.innerHTML=(res.offline&&res.ts?offlineBar(res.ts):"")+stuBus+addForm+linkHTML+routeList;
+ if(el.querySelector("#tr_sv"))el.querySelector("#tr_sv").onclick=async()=>{
+  const m=el.querySelector("#tr_m"),rt=el.querySelector("#tr_rt").value.trim(),bn=el.querySelector("#tr_bn").value.trim(),st=el.querySelector("#tr_st").value.trim(),fe=+el.querySelector("#tr_fe").value;
+  if(!rt||!bn||!st){m.className="msg error";m.textContent="Fill route, bus number, and stops.";return}
+  const{error}=await sb.from("transport").insert({route:rt,bus_no:bn,stops:st,monthly_fee:fe||0});
+  m.className=error?"msg error":"msg ok";m.textContent=error?error.message:"Saved.";if(!error){toast("Route saved");transportUI(el)}
+ };
+ if(el.querySelector("#tr_cf"))el.querySelector("#tr_cf").onchange=e=>{el.dataset.cls=e.target.value;transportUI(el)};
+ el.querySelectorAll("[data-bssv]").forEach(b=>b.onclick=async()=>{
+  const sid=b.dataset.bssv,rid=el.querySelector(`[data-bsr="${sid}"]`).value||null,stop=el.querySelector(`[data-bss="${sid}"]`).value.trim()||null;
+  const{error}=await sb.from("profiles").update({bus_route_id:rid?+rid:null,bus_stop:stop}).eq("id",sid);
+  if(error){alert(error.message);return}
+  const st=students.find(x=>x.id===sid);if(st){st.bus_route_id=rid?+rid:null;st.bus_stop=stop}
+  toast("Bus route linked");
+ });
+ el.querySelectorAll("[data-trdel]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this bus route?"))return;await sb.from("transport").delete().eq("id",b.dataset.trdel);transportUI(el)});
+}
+
+/* ---------- 8. Yearly Holiday & Academic Calendar ---------- */
+const BUILTIN_HOLIDAYS=[
+ ["2026-01-23","Netaji Jayanti / Saraswati Puja","public"],["2026-01-26","Republic Day","public"],["2026-03-04","Holi","public"],["2026-03-21","Eid-ul-Fitr","public"],["2026-03-27","Ram Navami","public"],["2026-04-01","Utkal Divas (Odisha Day)","public"],["2026-04-03","Good Friday","public"],["2026-04-14","Ambedkar Jayanti / Maha Vishuba Sankranti","public"],["2026-05-01","Buddha Purnima","public"],["2026-06-15","Raja Sankranti","public"],["2026-07-16","Rath Yatra","public"],["2026-08-15","Independence Day","public"],["2026-08-28","Raksha Bandhan","public"],["2026-09-04","Janmashtami","public"],["2026-09-14","Ganesh Chaturthi","public"],["2026-10-02","Gandhi Jayanti","public"],["2026-10-19","Maha Ashtami / Dussehra","public"],["2026-10-20","Vijaya Dashami","public"],["2026-11-08","Diwali / Kali Puja","public"],["2026-11-24","Guru Nanak Jayanti","public"],["2026-12-25","Christmas Day","public"],
+ ["2027-01-23","Netaji Jayanti","public"],["2027-01-26","Republic Day","public"],["2027-03-06","Maha Shivaratri","public"],["2027-03-22","Holi","public"],["2027-03-26","Good Friday","public"],["2027-04-01","Utkal Divas (Odisha Day)","public"],["2027-04-14","Ambedkar Jayanti / Pana Sankranti","public"],["2027-07-06","Rath Yatra","public"],["2027-08-15","Independence Day","public"],["2027-09-05","Ganesh Chaturthi","public"],["2027-10-02","Gandhi Jayanti","public"],["2027-10-09","Vijaya Dashami / Dussehra","public"],["2027-10-29","Diwali","public"],["2027-12-25","Christmas Day","public"]
+];
+async function calendarUI(el){
+ const now=new Date(),y=Number(el.dataset.cy||now.getFullYear()),m=Number(el.dataset.cm!==undefined?el.dataset.cm:now.getMonth());
+ el.dataset.cy=y;el.dataset.cm=m;el.innerHTML='<p class="mini">Loading…</p>';
+ const[hR,evR,exR,ptR]=await Promise.all([
+  cachedFetch("cal_hol",()=>sb.from("school_holidays").select("*").order("h_date")),
+  cachedFetch("cal_ev",()=>sb.from("events").select("*").order("event_date")),
+  cachedFetch("cal_ex",()=>sb.from("exam_schedule").select("*").order("exam_date")),
+  cachedFetch("cal_ptm",()=>sb.from("ptm_dates").select("*").order("ptm_date"))
+ ]);
+ const dbH=hR.data||[],ev=evR.data||[],ex=exR.data||[],pt=ptR.data||[];
+ const items=[];
+ BUILTIN_HOLIDAYS.forEach(([d,t,k])=>{if(!dbH.some(x=>x.h_date===d))items.push({date:d,title:t,kind:k,builtin:true})});
+ dbH.forEach(h=>items.push({id:h.id,date:h.h_date,title:h.title,kind:h.kind,note:h.note}));
+ ev.forEach(e=>items.push({date:e.event_date,title:e.title,kind:"event",note:e.details}));
+ pt.forEach(p=>items.push({date:p.ptm_date,title:"PTM: "+(p.class_name==="all"?"All classes":p.class_name),kind:"ptm",note:p.ptm_time}));
+ ex.forEach(x=>items.push({date:x.exam_date,title:`${x.exam}: ${x.subject} (${x.class_name})`,kind:"exam"}));
+ const byD={};items.forEach(i=>(byD[i.date]??=[]).push(i));
+ const ym=`${y}-${String(m+1).padStart(2,"0")}`,td=today(),firstDow=(new Date(y,m,1).getDay()+6)%7,daysInM=new Date(y,m+1,0).getDate();
+ let cells="";for(let i=0;i<firstDow;i++)cells+=`<div></div>`;
+ for(let d=1;d<=daysInM;d++){
+  const ds=`${ym}-${String(d).padStart(2,"0")}`,list=byD[ds]||[],dow=(new Date(y,m,d).getDay());
+  const isHol=list.some(x=>x.kind==="public"||x.kind==="school"||x.kind==="vacation"),isEv=list.some(x=>x.kind==="event"||x.kind==="ptm"),isEx=list.some(x=>x.kind==="exam");
+  const cls=isHol?"hol":isEx?"a":isEv?"p":dow===0?"sun":"";
+  const tip=list.map(x=>x.title).join(", ");
+  cells+=`<div class="cal-day ${cls}${ds===td?" today":""}" title="${esc(tip)}">${d}${list.length?'<span class="cal-mark">•</span>':""}</div>`;
+ }
+ const monthName=new Date(y,m,1).toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+ const monthItems=items.filter(i=>i.date.startsWith(ym)).sort((a,b)=>a.date.localeCompare(b.date));
+ const yearHolidays=items.filter(i=>i.date.startsWith(String(y))&&(i.kind==="public"||i.kind==="school"||i.kind==="vacation")).sort((a,b)=>a.date.localeCompare(b.date));
+ const addForm=mgr&&!hR.offline?`<details class="addbox"><summary>+ Add school holiday / vacation</summary><div class="card"><div class="row2"><label>Date<input type="date" id="ch_dt"></label><label>Type<select id="ch_tp"><option value="public">Public holiday</option><option value="school">School holiday</option><option value="vacation">Vacation</option></select></label></div><label>Holiday / occasion name<input id="ch_ti" placeholder="e.g. Summer Vacation Starts"></label><label>Note (optional)<input id="ch_nt"></label><button type="button" class="btn" id="ch_sv">Save</button> <button type="button" class="btn ghost" data-cancel="1">Cancel</button><div class="msg" id="ch_m"></div></div></details>`:"";
+ el.innerHTML=(hR.offline&&hR.ts?offlineBar(hR.ts):"")+addForm
+  +`<div class="card"><div class="cal-head"><button type="button" class="btn small ghost" id="c_prev">❮ Prev</button><b>${monthName}</b><button type="button" class="btn small ghost" id="c_next">Next ❯</button></div><div class="cal-grid">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(w=>`<div class="cal-dow">${w}</div>`).join("")}${cells}</div><div class="cal-legend"><span><i class="cal-dot" style="background:#fef3c7;border:1px solid #f59e0b"></i>Holiday</span><span><i class="cal-dot" style="background:#dcfce7;border:1px solid #86efac"></i>Event / PTM</span><span><i class="cal-dot" style="background:#fee2e2;border:1px solid #fca5a5"></i>Exam</span></div></div>`
+  +`<div class="card"><h3>In ${monthName}</h3>${monthItems.length?monthItems.map(x=>item(fmt(x.date)+" · "+x.title,x.kind.toUpperCase(),x.note||"",x.id&&mgr&&!hR.offline?`<button type="button" class="btn small danger" data-chdel="${x.id}">Delete</button>`:"")).join(""):'<p class="mini">No holidays or events listed this month.</p>'}</div>`
+  +`<div class="card"><h3>${y} Holidays (${yearHolidays.length})</h3><table><tr><th>Date</th><th>Occasion</th><th>Type</th></tr>${yearHolidays.map(h=>`<tr><td>${fmt(h.date)}</td><td>${esc(h.title)}</td><td><span class="badge ${h.kind==="public"?"w":""}">${esc(h.kind)}</span></td></tr>`).join("")}</table></div>`;
+ el.querySelector("#c_prev").onclick=()=>{let nm=m-1,ny=y;if(nm<0){nm=11;ny--}el.dataset.cy=ny;el.dataset.cm=nm;calendarUI(el)};
+ el.querySelector("#c_next").onclick=()=>{let nm=m+1,ny=y;if(nm>11){nm=0;ny++}el.dataset.cy=ny;el.dataset.cm=nm;calendarUI(el)};
+ if(el.querySelector("#ch_sv"))el.querySelector("#ch_sv").onclick=async()=>{
+  const mBox=el.querySelector("#ch_m"),dt=el.querySelector("#ch_dt").value,tp=el.querySelector("#ch_tp").value,ti=el.querySelector("#ch_ti").value.trim(),nt=el.querySelector("#ch_nt").value.trim()||null;
+  if(!dt||!ti){mBox.className="msg error";mBox.textContent="Pick date and name.";return}
+  const{error}=await sb.from("school_holidays").upsert({h_date:dt,kind:tp,title:ti,note:nt},{onConflict:"h_date"});
+  mBox.className=error?"msg error":"msg ok";mBox.textContent=error?error.message:"Holiday saved.";if(!error){toast("Saved");calendarUI(el)}
+ };
+ el.querySelectorAll("[data-chdel]").forEach(b=>b.onclick=async()=>{await sb.from("school_holidays").delete().eq("id",b.dataset.chdel);calendarUI(el)});
+}
+
+/* ---------- 9. Digital Consent Forms & Quick Polls ---------- */
+async function pollsUI(el){
+ el.innerHTML='<p class="mini">Loading…</p>';
+ const canCreate=(mgr||(isT&&ctCls.length>0));
+ const[pR,rR]=await Promise.all([
+  cachedFetch("polls",()=>sb.from("school_polls").select("*").order("created_at",{ascending:false})),
+  cachedFetch("poll_resp",()=>sb.from("poll_responses").select("*"))
+ ]);
+ if(pR.err&&!pR.data){el.innerHTML=`<div class="msg error">${esc(pR.err.message)}</div>`;return}
+ const polls=pR.data||[],resps=rR.data||[],audList=mgr?[["all","Whole school"],...CLASSES.map(c=>[c,c])]:ctCls.map(c=>[c,c]);
+ const form=canCreate&&!pR.offline?`<details class="addbox"><summary>+ New consent form or poll</summary><div class="card"><div class="row2"><label>Type<select id="pl_kd"><option value="consent">Consent form (Yes / No)</option><option value="poll">Quick poll (custom options)</option></select></label><label>Audience<select id="pl_au">${audList.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></label></div><label>Title / question<input id="pl_ti" placeholder="e.g. Science Museum Educational Trip Consent"></label><label>Details<textarea id="pl_de" rows="2"></textarea></label><div class="row2"><label>Options (comma separated)<input id="pl_op" value="Yes - I consent, No"></label><label>Last date (optional)<input type="date" id="pl_cl"></label></div><button type="button" class="btn" id="pl_sv">Publish</button> <button type="button" class="btn ghost" data-cancel="1">Cancel</button><div class="msg" id="pl_m"></div></div></details>`:"";
+ const cards=polls.map(p=>{
+  const opts=Array.isArray(p.options)?p.options:["Yes, I consent","No"],mine=resps.find(r=>r.poll_id===p.id&&r.student_id===me.id),allP=resps.filter(r=>r.poll_id===p.id);
+  const closed=p.closes_on&&p.closes_on<today();
+  let body="";
+  if(!staff){
+   body=`<p class="mini">${mine?`Your response: <b class="okc">${esc(mine.choice)}</b>${mine.note?" ("+esc(mine.note)+")":""}`:(closed?"Closed":"Tap a choice below to respond:")}</p>`
+    +(closed||pR.offline?"":`<input class="spf" id="pn_${p.id}" placeholder="Optional note (e.g. medical note)" value="${esc(mine?.note||"")}"><div style="display:flex;flex-wrap:wrap;gap:6px">${opts.map(o=>`<button type="button" class="btn small ${mine&&mine.choice===o?"ok":"ghost"}" data-plv="${p.id}" data-plc="${esc(o)}">${esc(o)}</button>`).join("")}</div>`);
+  }else{
+   const tot=allP.length||1;
+   body=opts.map(o=>{const cnt=allP.filter(r=>r.choice===o).length,pct=allP.length?Math.round((cnt/tot)*100):0;return `<div class="sub-bar-row" style="margin:6px 0"><span>${esc(o)}</span><div class="sub-bar-track"><span style="width:${pct}%"></span></div><b>${cnt} (${pct}%)</b></div>`}).join("")
+    +(allP.length?`<details style="margin-top:8px"><summary class="mini" style="cursor:pointer;font-weight:600">View ${allP.length} student response(s)</summary><table><tr><th>Student</th><th>Class</th><th>Choice</th></tr>${allP.map(r=>`<tr><td>${esc(r.student_name)}</td><td>${esc(r.class_name||"")}</td><td><b>${esc(r.choice)}</b>${r.note?`<br><small class="mini">${esc(r.note)}</small>`:""}</td></tr>`).join("")}</table></details>`:'<p class="mini">No responses yet.</p>');
+  }
+  const delB=(mgr||(isT&&p.created_by===me.id))&&!pR.offline?`<button type="button" class="btn small danger" data-pldel="${p.id}">Delete</button>`:"";
+  return `<div class="card"><h3>${esc(p.title)} <span class="badge">${esc(p.kind)}</span></h3><p class="mini">${aud(p.audience)}${p.closes_on?" · Closes "+fmt(p.closes_on):""}${p.author_name?" · "+esc(p.author_name):""}</p>${p.details?`<p>${esc(p.details)}</p>`:""}${body}${delB}</div>`;
+ }).join("")||'<p class="mini">No consent forms or polls yet.</p>';
+ el.innerHTML=(pR.offline&&pR.ts?offlineBar(pR.ts):"")+form+cards;
+ if(el.querySelector("#pl_kd"))el.querySelector("#pl_kd").onchange=e=>{el.querySelector("#pl_op").value=e.target.value==="consent"?"Yes - I consent, No":"Option 1, Option 2, Option 3"};
+ if(el.querySelector("#pl_sv"))el.querySelector("#pl_sv").onclick=async()=>{
+  const m=el.querySelector("#pl_m"),ti=el.querySelector("#pl_ti").value.trim(),de=el.querySelector("#pl_de").value.trim()||null,kd=el.querySelector("#pl_kd").value,au=el.querySelector("#pl_au").value,cl=el.querySelector("#pl_cl").value||null,opts=el.querySelector("#pl_op").value.split(",").map(x=>x.trim()).filter(Boolean);
+  if(!ti||opts.length<2){m.className="msg error";m.textContent="Enter a title and at least 2 options.";return}
+  const{error}=await sb.from("school_polls").insert({title:ti,details:de,kind:kd,audience:au,options:opts,closes_on:cl,author_name:me.full_name||"School"});
+  m.className=error?"msg error":"msg ok";m.textContent=error?error.message:"Published.";if(!error){toast("Published");pollsUI(el)}
+ };
+ el.querySelectorAll("[data-plv]").forEach(b=>b.onclick=async()=>{
+  const pid=+b.dataset.plv,ch=b.dataset.plc,nt=(el.querySelector("#pn_"+pid)?.value||"").trim()||null;
+  const{error}=await sb.from("poll_responses").upsert({poll_id:pid,student_id:me.id,student_name:me.full_name,class_name:me.class_name,choice:ch,note:nt,responded_at:new Date().toISOString()},{onConflict:"poll_id,student_id"});
+  if(error){alert(error.message);return}toast("Response recorded");pollsUI(el);
+ });
+ el.querySelectorAll("[data-pldel]").forEach(b=>b.onclick=async()=>{if(!confirm("Delete this poll?"))return;await sb.from("school_polls").delete().eq("id",b.dataset.pldel);pollsUI(el)});
+}
 })();

@@ -131,8 +131,13 @@ window.printDoc=function(kind,d){
   return;
  }
  if(kind==="receipt"){
-  const p=d.student||{},f=d.fee||{};
-  open_("Fee receipt",`<div class="sheet" style="min-height:115mm">${head("FEE RECEIPT")}<div class="stamp">PAID</div><div class="info"><div><span>Receipt no.</span><b>${e(f.receipt_no)}</b></div><div><span>Date</span>${fmt(f.paid_on)}</div></div>${who(p)}<div class="tblwrap"><table><tr><th>Description</th><th class="n">Amount (Rs)</th></tr><tr><td>${e(f.title)}</td><td class="n">${e(f.amount)}</td></tr><tr class="tot"><td>Total paid</td><td class="n">${e(f.amount)}</td></tr></table></div><div class="note">This is a computer-generated receipt.</div><div class="sign">${sigBlock("Accounts office","")}${sigBlock("Principal",sigUrl)}</div></div>`,"A4");
+  const p=d.student||{},f=d.fee||{},disc=Number(f.discount_applied||0);
+  open_("Fee receipt",`<div class="sheet" style="min-height:115mm">${head("FEE RECEIPT")}<div class="stamp">PAID</div><div class="info"><div><span>Receipt no.</span><b>${e(f.receipt_no)}</b></div><div><span>Date</span>${fmt(f.paid_on)}</div>${f.utr_no?`<div><span>UPI / UTR ref</span>${e(f.utr_no)}</div>`:""}</div>${who(p)}<div class="tblwrap"><table><tr><th>Description</th><th class="n">Amount (Rs)</th></tr><tr><td>${e(f.title)}</td><td class="n">${e(f.amount)}</td></tr>${disc>0?`<tr><td>Concession applied</td><td class="n">- ${e(disc)}</td></tr>`:""}<tr class="tot"><td>Total paid</td><td class="n">${e(f.amount)}</td></tr></table></div><div class="note">This is a computer-generated receipt.</div><div class="sign">${sigBlock("Accounts office","")}${sigBlock("Principal",sigUrl)}</div></div>`,"A4");
+  return;
+ }
+ if(kind==="salary"){
+  const s=d.slip||{},ym=s.month_ym?new Date(s.month_ym+"-01").toLocaleDateString("en-IN",{month:"long",year:"numeric"}):"";
+  open_("Salary slip",`<div class="sheet" style="min-height:140mm">${head("SALARY SLIP")}<p class="sub">${e(ym)} &nbsp;·&nbsp; Session ${session()}</p>${s.paid?'<div class="stamp">PAID</div>':""}<div class="info"><div><span>Staff name</span><b>${e(s.staff_name)}</b></div><div><span>Designation</span>${e(s.designation||"Staff")}</div><div><span>Working days</span>${e(s.working_days)}</div><div><span>Present / Half</span>${e(s.present_days)} full · ${e(s.half_days)} half</div><div><span>Paid leaves</span>${e(s.paid_leaves)}</div><div><span>Absent days</span>${e(s.absent_days)}</div></div><div class="tblwrap"><table><tr><th>Earnings / Deductions</th><th class="n">Amount (Rs)</th></tr><tr><td>Gross salary (earned)</td><td class="n">${e(s.gross_pay)}</td></tr><tr><td>Deductions</td><td class="n">- ${e(s.deductions||0)}</td></tr><tr class="tot"><td>Net payable</td><td class="n">Rs ${e(s.net_pay)}</td></tr></table></div><div class="note">${s.paid?`Paid on ${fmt(s.paid_on)}.`:"Pending disbursement."} This is a computer-generated salary slip.</div><div class="sign">${sigBlock("Accounts office","")}${sigBlock("Employee","")}${sigBlock("Principal",sigUrl)}</div></div>`,"A4");
   return;
  }
 };

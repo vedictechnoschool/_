@@ -8,6 +8,8 @@
 1. Open **Supabase Dashboard > SQL Editor > New query**.
 2. Paste all of `sql/upgrade-features.sql` and click **Run** (expects *Success*).
    - Adds student ID card fields (`admission_no`, `blood_group`, `dob`, `parent_name`, `address`), `admin` role + RLS, `reviews` moderation, `gallery_photos` + `gallery` bucket, fee UPI/UTR verification, `enrolled` admission status, and `teacher_leaves`.
+3. Then open a New query, paste all of `sql/erp-phase2.sql`, and click **Run** (expects *Success*).
+   - Adds `classwork`, `classwork_done`, `syllabus_topics`, `substitutions`, `gate_passes`, student `health` & `bus_route_id` / `fee_concession` profile fields, `erp_files` bucket, `staff_attendance` / `staff_salaries` / `salary_slips`, `school_holidays`, and `school_polls` / `poll_responses`.
 
 ---
 
