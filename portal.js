@@ -68,6 +68,10 @@ const ICONS={
  qrscan:'<path d="M3 11h8V3H3v8zm2-6h4v4H5V5zm-2 16h8v-8H3v8zm2-6h4v4H5v-4zm8-12v8h8V3h-8zm6 6h-4V5h4v4zm-6 4h2v2h-2v-2zm2 2h2v2h-2v-2zm-2 2h2v2h-2v-2zm4 0h2v2h-2v-2zm2-4h2v2h-2v-2zm0 4h2v4h-2v-4zm-2-2h2v2h-2v-2z"/>',
  maintenance:'<path d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/>',
  audit:'<path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/>',
+ digest:'<path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/>',
+ radar:'<path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/>',
+ papers:'<path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 14h-3v3h-2v-3H8v-2h3v-3h2v3h3v2zm-3-7V3.5L18.5 9H13z"/>',
+ timeline:'<path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm3.3 14.71L11 12.41V7h2v4.59l3.71 3.71-1.42 1.41z"/>',
  more:'<path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/>'
 };
 const ico=k=>`<svg viewBox="0 0 24 24">${ICONS[k]||ICONS[{myschedule:"timetable",mystudents:"users",students:"users",roster:"users",myremarks:"diary",tremarks:"diary",ptm:"events",assign:"teachers",photos:"gallery",admin:"notices"}[k]||"notices"]}</svg>`;
@@ -120,13 +124,13 @@ tleaves:{l:"Leave requests",tb:"teacher_leaves",o:"created_at",
  view:rs=>renderTeacherLeaves(rs)}
 };
 
-const LB={mystudents:"My students",students:"Students",myremarks:"Principal notes",tremarks:"Teacher remarks",roster:"Classes",photos:"Bulk photos",myschedule:"My schedule",exams:"Exams",docs:"Documents",teachers:"My teachers",diary:"Remarks",ptm:"PTM dates",attendance:"Attendance",users:"People",admin:"Alerts",data:"Developer",tleaves:"Leave",gallery:"Gallery",reviews:"Reviews",notices:"Notices",events:"Events",toppers:"Toppers",fees:"Fees",results:"Results",timetable:"Timetable",complaints:"Complaints",admissions:"Admissions",transport:"Transport",assign:"Teachers",classwork:"Classwork / HW",syllabus:"Syllabus",substitutions:"Proxy planner",gatepass:"Gate pass",health:"Health card",payroll:"Staff & salary",calendar:"Calendar",polls:"Consent & polls",badges:"Star badges",doubts:"Doubt box",cocurricular:"Co-curricular",seating:"Exam seating",qrscan:"QR scanner",maintenance:"Maintenance",audit:"Audit log"};
+const LB={mystudents:"My students",students:"Students",myremarks:"Principal notes",tremarks:"Teacher remarks",roster:"Classes",photos:"Bulk photos",myschedule:"My schedule",exams:"Exams",docs:"Documents",teachers:"My teachers",diary:"Remarks",ptm:"PTM dates",attendance:"Attendance",users:"People",admin:"Alerts",data:"Developer",tleaves:"Leave",gallery:"Gallery",reviews:"Reviews",notices:"Notices",events:"Events",toppers:"Toppers",fees:"Fees",results:"Results",timetable:"Timetable",complaints:"Complaints",admissions:"Admissions",transport:"Transport",assign:"Teachers",classwork:"Classwork / HW",syllabus:"Syllabus",substitutions:"Proxy planner",gatepass:"Gate pass",health:"Health card",payroll:"Staff & salary",calendar:"Calendar",polls:"Consent & polls",badges:"Star badges",doubts:"Doubt box",cocurricular:"Co-curricular",seating:"Exam seating",qrscan:"QR scanner",maintenance:"Maintenance",audit:"Audit log",digest:"Monthly digest",radar:"Early warning",papers:"Exam papers",timeline:"Memory timeline"};
 
 function buildGroups(){
- if(!staff)return[["Learning",["notices","classwork","syllabus","doubts","badges","calendar","events","timetable","exams","attendance","results","diary","teachers","toppers"]],["Fees & Services",["fees","transport","gatepass","health","polls","complaints"]]];
- if(isT)return[["My Classes",["notices","classwork","syllabus","doubts","cocurricular","badges","calendar","events",...(ctCls.length?["mystudents","timetable","seating","gatepass","health","polls"]:[]),"myschedule",...(ctCls.length?["exams","attendance","results"]:[]),"diary","toppers","myremarks","maintenance","payroll","tleaves"]]];
- if(isOffice)return[["Classes",["roster","classwork","syllabus","doubts","cocurricular","seating","calendar","timetable","exams","attendance","results","diary","toppers"]],["Fees & Transport",["fees","transport"]],["Office",["qrscan","gatepass","health","polls","maintenance","admissions","ptm","students"]]];
- return[["School & Classes",["notices","classwork","syllabus","doubts","cocurricular","badges","seating","calendar","events","roster","timetable","exams","attendance","results","diary","toppers","docs"]],["Fees & Transport",["fees","transport"]],["Staff & Operations",["qrscan","substitutions","payroll","tleaves","tremarks","gatepass","health","polls","maintenance","complaints","admissions","ptm","assign","users","gallery","reviews","admin","audit","photos"]],...(dev?[["Developer",["data"]]]:[])];
+ if(!staff)return[["Learning",["notices","classwork","syllabus","doubts","badges","digest","timeline","calendar","events","timetable","exams","attendance","results","diary","teachers","toppers"]],["Fees & Services",["fees","transport","gatepass","health","polls","complaints"]]];
+ if(isT)return[["My Classes",["notices","classwork","syllabus","doubts","cocurricular","badges","timeline","papers","calendar","events",...(ctCls.length?["mystudents","timetable","seating","gatepass","health","polls"]:[]),"myschedule",...(ctCls.length?["exams","attendance","results"]:[]),"diary","toppers","myremarks","maintenance","payroll","tleaves"]]];
+ if(isOffice)return[["Classes",["roster","classwork","syllabus","doubts","cocurricular","seating","papers","timeline","calendar","timetable","exams","attendance","results","diary","toppers"]],["Fees & Transport",["fees","transport"]],["Office",["radar","qrscan","gatepass","health","polls","maintenance","admissions","ptm","students"]]];
+ return[["School & Classes",["notices","classwork","syllabus","doubts","cocurricular","badges","timeline","seating","papers","calendar","events","roster","timetable","exams","attendance","results","diary","toppers","docs"]],["Fees & Transport",["fees","transport"]],["Staff & Operations",["radar","qrscan","substitutions","payroll","tleaves","tremarks","gatepass","health","polls","maintenance","complaints","admissions","ptm","assign","users","gallery","reviews","admin","audit","photos"]],...(dev?[["Developer",["data"]]]:[])];
 }
 function allModules(){return GR.flatMap(g=>g[1])}
 function dockModules(){
@@ -186,7 +190,7 @@ function openModule(k){
  window.scrollTo({top:0,behavior:"instant"});
 }
 
-function renderSec(el){const x=el.dataset.sec;const M={notices:noticesUI,attendance:attend,admin:adminUI,users:people,students:studentsAdminUI,data:devData,docs:docsUI,teachers:teachersUI,photos:photosUI,roster:rosterUI,mystudents:mystudentsUI,gallery:galleryUI,reviews:reviewsModUI,classwork:classworkUI,syllabus:syllabusUI,substitutions:substitutionsUI,gatepass:gatepassUI,health:healthUI,payroll:payrollUI,calendar:calendarUI,polls:pollsUI,transport:transportUI,badges:badgesUI,doubts:doubtsUI,cocurricular:cocurricularUI,seating:seatingUI,qrscan:qrscanUI,maintenance:maintenanceUI,audit:auditUI};M[x]?M[x](el):load(el)}
+function renderSec(el){const x=el.dataset.sec;const M={notices:noticesUI,attendance:attend,admin:adminUI,users:people,students:studentsAdminUI,data:devData,docs:docsUI,teachers:teachersUI,photos:photosUI,roster:rosterUI,mystudents:mystudentsUI,gallery:galleryUI,reviews:reviewsModUI,classwork:classworkUI,syllabus:syllabusUI,substitutions:substitutionsUI,gatepass:gatepassUI,health:healthUI,payroll:payrollUI,calendar:calendarUI,polls:pollsUI,transport:transportUI,badges:badgesUI,doubts:doubtsUI,cocurricular:cocurricularUI,seating:seatingUI,qrscan:qrscanUI,maintenance:maintenanceUI,audit:auditUI,digest:digestUI,radar:radarUI,papers:papersUI,timeline:timelineUI};M[x]?M[x](el):load(el)}
 function goto(x){if(x==="home"||allModules().includes(x))openModule(x)}
 
 window.mountPortal=async()=>{
@@ -621,7 +625,7 @@ const onClick=async e=>{const b=e.target.closest("button");if(!b)return;const d=
  if(d.del&&confirm("Delete this?")){await sb.from(TBL).delete().eq("id",d.del);logAudit("delete_row",`${TBL}#${d.del}`);if((tb==="notices"||tb==="events")&&window.refreshPublicNews)window.refreshPublicNews();rl()}
  if(d.pay){await sb.from("fees").update({paid:true,paid_on:today(),receipt_no:"R"+Date.now().toString().slice(-8)}).eq("id",d.pay);logAudit("mark_fee_paid",`fee#${d.pay}`);toast("Marked paid");rl()}
  if(d.rc){const x=(sec._rows||[]).find(r=>r.id==d.rc);if(x)printDoc("receipt",{student:x.profiles||me||{},fee:x,sigUrl:window.SCHOOL_SIG_URL})}
- if(d.rcard&&REP[d.rcard]){const r=REP[d.rcard],[[st],ccR]=await Promise.all([withPhotos([r.student]),sb.from("cocurricular_grades").select("*").eq("student_id",r.student.id).eq("exam",r.exam)]);printDoc("report",{...r,student:st,cocurricular:ccR.data||[],sigUrl:window.SCHOOL_SIG_URL})}
+ if(d.rcard&&REP[d.rcard]){const r=REP[d.rcard],[[st],ccR,atR]=await Promise.all([withPhotos([r.student]),sb.from("cocurricular_grades").select("*").eq("student_id",r.student.id).eq("exam",r.exam),sb.from("attendance").select("present").eq("student_id",r.student.id).limit(120)]);const defRem=generateStudentRemark(r.student,r.exam,r.rows,window._resRows||[],atR.data||[],ccR.data||[]);const custom=prompt("Teacher's remark for this Progress Report (auto-written — edit if you wish):",defRem);if(custom===null)return;printDoc("report",{...r,student:st,cocurricular:ccR.data||[],autoRemark:custom.trim(),sigUrl:window.SCHOOL_SIG_URL})}
  if(d.reply){const t=prompt("Message the family will see when they track the application:");if(t!==null){await sb.from("admissions").update({school_reply:t}).eq("id",d.reply);rl()}}
  if(d.xdel&&confirm("Delete this row permanently?")){const tbl=sec.querySelector("#dt").value;await sb.from(tbl).delete().eq("id",d.xdel);logAudit("dev_delete",`${tbl}#${d.xdel}`);ctx(sec);devDraw()}
  if(d.print)prn($(d.print).innerHTML)};
@@ -703,6 +707,7 @@ async function home(el){
    +card("Timetable, "+(dn||"Sunday"),list(td,x=>`<p>${esc(x.time||"P"+x.period)} <b>${esc(x.subject)}</b></p>`),"timetable")
    +card("Fees",due.length?`<div class="big">₹${due.reduce((s,x)=>s+x.amount,0)}</div><p class="mini">${due.length} due, next: ${esc(due[0].title)} on ${fmt(due[0].due_date)}</p>`:'<div class="big okc">All paid</div><p class="mini">No dues</p>',"fees")
    +(pl.length?card("Consent & polls",list(pl.slice(0,2),x=>`<p><b>${esc(x.title)}</b> <span class="badge">${esc(x.kind)}</span></p>`),"polls"):"")
+   +card("Monthly summary","<p>View your attendance, homework &amp; achievement summary card.</p>","digest")
    +bdayCard+ptmCard}
  else if(isT){
   const[rm,nt,px]=await Promise.all([g("diary","created_at",0,5),g("notices","created_at",0,3),cachedFetch("home_proxies",()=>sb.from("substitutions").select("*").eq("sub_date",today()).eq("sub_teacher_id",me.id)).then(r=>r.data||[])]);
@@ -724,6 +729,7 @@ async function home(el){
    +card("Fees unpaid",`<div class="big ${unpaid.length?"errc":"okc"}">₹${unpaidAmt.toLocaleString("en-IN")}</div><p class="mini"><b>${unpaid.length}</b> unpaid fee${unpaid.length===1?"":"s"} · <b>${unpaidStu}</b> student${unpaidStu===1?"":"s"}</p>${utrWait?`<p class="mini"><b>${utrWait}</b> UTR waiting verification</p>`:""}`,"fees")
    +(admin?card("Fee timeliness",`<div class="big ${onPct>=75?"okc":"errc"}">${denom?onPct+"%":"—"}</div><p class="mini">paid on time (${onTime.length} on time, ${late.length} late, ${overdue.length} overdue)</p>${best?`<p class="mini">Best month: <b>${new Date(best.m+"-01").toLocaleDateString("en-IN",{month:"short",year:"numeric"})} (${best.pct}%)</b></p>`:""}`,"fees"):"")
    +card("Gate passes",`<div class="big">${gps.length}</div><p class="mini">pending early pickup${gps.length===1?"":"s"}</p>`,"gatepass")
+   +card("Early-Warning Radar","<p>Scan absent streaks, score drops &amp; overdue fees.</p>","radar")
    +card("Students",`<div class="big">${students.length}</div><p class="mini">in ${new Set(students.filter(x=>x.class_name&&x.class_name!=="Graduated").map(x=>x.class_name)).size} classes</p>`,"roster")
    +(admin?card("Teacher leaves",`<div class="big">${tlv.length}</div><p class="mini">pending approval</p>`,"tleaves"):"")
    +card("New applications",`<div class="big">${ad.filter(x=>x.status==="new").length}</div>`,"admissions")
@@ -839,7 +845,7 @@ async function withPhotos(list){return Promise.all(list.map(async p=>({...p,phot
 
 async function teachersUI(el){el.innerHTML='<p class="mini">Loading…</p>';const{data}=await sb.rpc("class_teachers"),L=data||[];
  el.innerHTML=L.length?`<div class="tlist">${L.map(t=>{const ph=cleanTel(t.phone),wa=waLink(t.phone);return `<div class="trow"><span class="av sm" data-photo="${esc(t.photo_path||"")}">${esc((t.full_name||"?").trim()[0])}</span><div class="tinfo"><b>${esc(t.full_name)}</b><small>${t.is_class_teacher?"Class teacher":esc(t.subject)}</small></div>${ph?`<a class="ic" href="tel:${esc(ph)}" title="Call" aria-label="Call ${esc(t.full_name)}">${PHONE}</a><a class="ic wa" href="${esc(wa)}" target="_blank" rel="noopener" title="WhatsApp" aria-label="WhatsApp ${esc(t.full_name)}">${WA}</a>`:""}</div>`}).join("")}</div>`:'<p class="mini">Teachers have not been assigned to your class yet.</p>';hydratePhotos(el)}
-function prn(h){const w=open("","_blank");w.document.write(`<body style="font-family:sans-serif;padding:30px;max-width:640px"><h1>Vedic Techno School</h1><p>Pipili, Puri, Odisha</p><hr>${h}</body>`);w.document.close();w.print()}
+function prn(h){const html=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="font-family:sans-serif;padding:24px;max-width:680px"><h1>Vedic Techno School</h1><p>Pipili, Puri, Odisha</p><hr>${h}</body></html>`;if(hasApk()&&typeof window.VtsAndroid.printHtml==="function"){window.VtsAndroid.printHtml("Vedic Techno School Print",html);return}const w=open("","_blank");if(!w){alert("Please allow pop-ups to print.");return}w.document.write(html);w.document.close();w.print()}
 
 /* ---------- Attendance: Calendar (Parents) + Overview & Absentee Alerts (Staff) ---------- */
 function renderStudentCal(sec){
@@ -950,7 +956,7 @@ function photosUI(el){const $=id=>el.querySelector("#"+id)||document.getElementB
 async function people(el){await refreshPeople();el.innerHTML=addStudentCard(CLASSES)+addTeacherCard()+bulkImportCard()+promoteClassCard()+'<div class="card" id="plist"></div>';renderPeople(el)}
 function renderPeople(el){const R=dev?["student","teacher","admin","principal","developer"]:["student","teacher","admin","principal"],box=el.querySelector("#plist");if(!box)return;
  box.innerHTML=`<h2>People (${ALLP.length})</h2><p class="mini">Change a role or class, add a photo, edit ID card info, or set Login ID and password.</p><div style="overflow-x:auto"><table><tr><th>Name</th><th>Login ID</th><th>Role</th><th>Class</th><th>Phone</th><th></th></tr>${ALLP.map(u=>`<tr><td><span class="av sm" data-photo="${esc(u.photo_path||"")}">${esc((u.full_name||"?").trim()[0])}</span> ${esc(u.full_name)}</td><td>${esc(u.login_id||"")}</td><td><select data-u="${u.id}" data-k="role">${R.concat(R.includes(u.role)?[]:[u.role]).map(r=>`<option ${r===u.role?"selected":""}>${r}</option>`).join("")}</select></td><td><select data-u="${u.id}" data-k="class_name"><option value="">-</option>${CLASSES.map(c=>`<option ${c===u.class_name?"selected":""}>${esc(c)}</option>`).join("")}<option value="Graduated" ${u.class_name==="Graduated"?"selected":""}>Graduated</option></select></td><td style="white-space:nowrap">${esc(u.phone||"")}${callWaBtns(u.phone,u.full_name)}</td><td style="white-space:nowrap"><button class="btn small ghost" data-idcard="${u.id}">ID details</button> <button class="btn small" data-ph="${u.id}">Photo</button> ${u.role==="developer"&&!dev?"":`<button class="btn small" data-cred="${u.id}">Login &amp; password</button>`}</td></tr>`).join("")}</table></div>`;hydratePhotos(box)}
-const TB=["teacher_assignments","profiles","admissions","ptm_dates","notices","events","timetable","attendance","diary","fees","results","transport","toppers","teacher_leaves","gallery_photos","reviews","school_settings","classwork","classwork_done","syllabus_topics","substitutions","gate_passes","staff_attendance","staff_salaries","salary_slips","school_holidays","school_polls","poll_responses","student_badges","notice_reads","student_doubts","cocurricular_grades","exam_seating","maintenance_issues","audit_logs"];
+const TB=["teacher_assignments","profiles","admissions","ptm_dates","notices","events","timetable","attendance","diary","fees","results","transport","toppers","teacher_leaves","gallery_photos","reviews","school_settings","classwork","classwork_done","syllabus_topics","substitutions","gate_passes","staff_attendance","staff_salaries","salary_slips","school_holidays","school_polls","poll_responses","student_badges","notice_reads","student_doubts","cocurricular_grades","exam_seating","maintenance_issues","audit_logs","exam_papers"];
 function devData(el){const $=id=>el.querySelector("#"+id)||document.getElementById(id);el.innerHTML=`<div class="card"><h2>Developer console</h2><p>Raw view of every table. Deleting here is permanent.</p><select id="dt">${TB.map(t=>`<option>${t}</option>`).join("")}</select><button class="btn small" id="dx">Export JSON</button><div id="dr"></div></div>`;$("dt").onchange=()=>{CUR=el;devDraw()};
  $("dx").onclick=async()=>{const{data}=await sb.from($("dt").value).select("*");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));a.download=$("dt").value+".json";a.click()};CUR=el;devDraw()}
 async function devDraw(){const box=CUR,$=id=>box.querySelector("#"+id);const{data}=await sb.from($("dt").value).select("*").limit(200),ks=data&&data[0]?Object.keys(data[0]):[];$("dr").innerHTML=data&&data.length?`<table><tr>${ks.map(k=>`<th>${esc(k)}</th>`).join("")}<th></th></tr>${data.map(r=>`<tr>${ks.map(k=>`<td>${esc(String(r[k]??"").slice(0,40))}</td>`).join("")}<td>${r.id&&$("dt").value!=="profiles"?`<button class="btn small danger" data-xdel="${r.id}">Delete</button>`:""}</td></tr>`).join("")}</table>`:"<p>This table is empty.</p>"}
@@ -1510,5 +1516,156 @@ async function auditUI(el){
  const rows=data||[];
  el.innerHTML=`<div class="card"><h2>Activity &amp; Audit Log</h2><p class="mini">Tamper-evident record of critical changes (fees marked paid, certificates printed, class promotions, deletions, and role updates).</p><p><button type="button" class="btn small ghost" id="au_exp">Export Audit JSON</button></p>${rows.length?`<div style="overflow-x:auto"><table><tr><th>When</th><th>User</th><th>Action</th><th>Target / Details</th></tr>${rows.map(r=>`<tr><td style="white-space:nowrap">${new Date(r.created_at).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}</td><td><b>${esc(r.actor_name)}</b><br><small class="mini">${esc(r.actor_role)}</small></td><td><span class="badge">${esc(r.action)}</span></td><td><b>${esc(r.target||"")}</b>${r.details?`<br><small class="mini">${esc(r.details)}</small>`:""}</td></tr>`).join("")}</table></div>`:'<p class="mini">No audit entries recorded yet.</p>'}</div>`;
  el.querySelector("#au_exp").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(rows,null,1)],{type:"application/json"}));a.download=`audit-logs-${today()}.json`;a.click()};
+}
+
+/* ---------- 18. Auto-Written Report Card Narrative Helper ---------- */
+function generateStudentRemark(student,examName,rows,allRes,attRows,ccRows){
+ const fn=(student?.full_name||"The student").split(" ")[0];
+ const m=rows.reduce((s,r)=>s+Number(r.marks||0),0),M=rows.reduce((s,r)=>s+Number(r.max_marks||0),0),pct=M?(m/M*100):0;
+ const sorted=rows.slice().sort((a,b)=>(b.marks/(b.max_marks||1))-(a.marks/(a.max_marks||1)));
+ const best=sorted[0],low=sorted[sorted.length-1],lowPct=low&&low.max_marks?(low.marks/low.max_marks*100):100;
+ const attPres=(attRows||[]).filter(a=>a.present).length,attPct=(attRows||[]).length?Math.round((attPres/attRows.length)*100):null;
+ const byEx={};(allRes||[]).filter(r=>r.student_id===student?.id).forEach(r=>(byEx[r.exam]??=[]).push(r));
+ const exList=Object.entries(byEx).map(([ex,a])=>{const sm=a.reduce((s,x)=>s+x.marks,0),sM=a.reduce((s,x)=>s+x.max_marks,0);return{ex,pct:sM?(sm/sM*100):0}});
+ const idx=exList.findIndex(x=>x.ex===examName),prev=idx>0?exList[idx-1]:null,diff=prev?(pct-prev.pct):null;
+ const parts=[];
+ if(pct>=90)parts.push(`${fn} has shown outstanding academic performance (${pct.toFixed(1)}%)`);
+ else if(pct>=75)parts.push(`${fn} has performed very well in ${examName} (${pct.toFixed(1)}%)`);
+ else if(pct>=60)parts.push(`${fn} has shown steady effort (${pct.toFixed(1)}%)`);
+ else parts.push(`${fn} needs consistent daily revision and extra practice (${pct.toFixed(1)}%)`);
+ if(diff!==null&&diff>=5)parts.push(`with a strong improvement of +${diff.toFixed(1)}% over ${prev.ex}`);
+ else if(diff!==null&&diff<=-5)parts.push(`though marks dipped by ${Math.abs(diff).toFixed(1)}% compared to ${prev.ex}`);
+ const line1=parts.join(", ")+".";
+ const extras=[];
+ if(best&&sorted.length>1)extras.push(`Strongest in ${best.subject}`);
+ if(low&&sorted.length>1&&lowPct<60)extras.push(`can focus more on ${low.subject}`);
+ if(attPct!==null)extras.push(attPct>=90?`excellent attendance (${attPct}%)`:attPct<75?`attendance needs improvement (${attPct}%)`:`regular attendance (${attPct}%)`);
+ const topCC=(ccRows||[]).filter(c=>c.grade==="A+"||c.grade==="A").map(c=>c.skill).slice(0,2);
+ if(topCC.length)extras.push(`appreciated in ${topCC.join(" & ")}`);
+ return line1+(extras.length?" "+extras.join("; ")+".":"");
+}
+
+/* ---------- 19. Parent Monthly Summary Digest Card ---------- */
+async function digestUI(el){
+ const now=new Date(),ym=el.dataset.ym||`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}`;
+ el.dataset.ym=ym;el.innerHTML='<p class="mini">Loading…</p>';
+ const[atR,cwR,bdR,rsR]=await Promise.all([
+  cachedFetch("dg_att_"+ym,()=>sb.from("attendance").select("on_date,present").gte("on_date",ym+"-01").lte("on_date",ym+"-31")),
+  cachedFetch("dg_cw",()=>sb.from("classwork_done").select("done_at")),
+  cachedFetch("dg_bd",()=>sb.from("student_badges").select("title,created_at")),
+  cachedFetch("dg_rs",()=>sb.from("results").select("exam,subject,marks,max_marks"))
+ ]);
+ const at=atR.data||[],pres=at.filter(x=>x.present).length,attPct=at.length?Math.round((pres/at.length)*100):null;
+ const hwMonth=(cwR.data||[]).filter(d=>String(d.done_at||"").startsWith(ym)).length;
+ const bdMonth=(bdR.data||[]).filter(b=>String(b.created_at||"").startsWith(ym));
+ const rs=rsR.data||[],bestSub=rs.length?rs.slice().sort((a,b)=>(b.marks/(b.max_marks||1))-(a.marks/(a.max_marks||1)))[0]:null;
+ const mLabel=new Date(ym+"-01").toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+ const shareTxt=`${me.full_name} (${me.class_name||"Vedic Techno School"}) — ${mLabel} Summary:\n• Attendance: ${attPct===null?"Not marked":attPct+"% ("+pres+"/"+at.length+" days)"}\n• Homework Completed: ${hwMonth}\n• Star Badges This Month: ${bdMonth.length}\n${bestSub?`• Top Subject: ${bestSub.subject} (${bestSub.marks}/${bestSub.max_marks})\n`:""}Powered by Vedians App — Vedic Techno School`;
+ el.innerHTML=(atR.offline&&atR.ts?offlineBar(atR.ts):"")
+  +`<div class="card"><label style="margin-top:0">Select month<input type="month" id="dg_ym" value="${esc(ym)}"></label></div>
+  <div class="hero" style="text-align:center">
+   <span class="badge" style="background:rgba(255,255,255,.18);color:#fff;margin-bottom:8px">${esc(mLabel)} Summary</span>
+   <h1 style="margin:0 0 4px">${esc(me.full_name)}</h1>
+   <p>${esc(me.class_name||"Vedic Techno School")}</p>
+   <div class="fee-kpis" style="margin-top:16px">
+    <div class="fee-kpi"><b>${attPct===null?"—":attPct+"%"}</b><small>Attendance (${pres}/${at.length})</small></div>
+    <div class="fee-kpi"><b>${hwMonth}</b><small>Homework Done</small></div>
+    <div class="fee-kpi"><b>${bdMonth.length}</b><small>Badges This Month</small></div>
+    <div class="fee-kpi"><b>${bestSub?esc(bestSub.subject.slice(0,10)):"—"}</b><small>${bestSub?`${bestSub.marks}/${bestSub.max_marks} Top Score`:"No exams yet"}</small></div>
+   </div>
+   <div style="margin-top:14px">${shareBtn(`${me.full_name} - ${mLabel} Summary`,shareTxt)}</div>
+  </div>`;
+ el.querySelector("#dg_ym").onchange=e=>{el.dataset.ym=e.target.value||ym;digestUI(el)};
+}
+
+/* ---------- 20. Principal Early-Warning Radar ---------- */
+async function radarUI(el){
+ el.innerHTML='<p class="mini">Scanning attendance, marks, and overdue fees…</p>';
+ const since30=new Date(Date.now()-30*864e5).toISOString().slice(0,10),td=today();
+ const[atR,rsR,feR]=await Promise.all([
+  sb.from("attendance").select("student_id,on_date,present").gte("on_date",since30).order("on_date",{ascending:false}),
+  sb.from("results").select("student_id,exam,marks,max_marks"),
+  sb.from("fees").select("student_id,amount,due_date,paid").eq("paid",false)
+ ]);
+ const atBy={},rsBy={},feBy={};
+ (atR.data||[]).forEach(a=>(atBy[a.student_id]??=[]).push(a));
+ (rsR.data||[]).forEach(r=>(rsBy[r.student_id]??=[]).push(r));
+ (feR.data||[]).forEach(f=>(feBy[f.student_id]??=[]).push(f));
+ const alerts=[];
+ students.forEach(s=>{
+  const flags=[],at=atBy[s.id]||[];let sev=0;
+  let streak=0;for(const a of at){if(!a.present)streak++;else break}
+  const ap=at.length?Math.round((at.filter(x=>x.present).length/at.length)*100):100;
+  if(streak>=3){flags.push(`${streak} consecutive absent days`);sev+=2}
+  else if(at.length>=6&&ap<75){flags.push(`Low 30-day attendance (${ap}%)`);sev+=1}
+  const exMap=new Map();(rsBy[s.id]||[]).forEach(r=>{const c=exMap.get(r.exam)||{m:0,M:0};c.m+=r.marks;c.M+=r.max_marks;exMap.set(r.exam,c)});
+  const pts=[...exMap.entries()].map(([ex,v])=>({ex,pct:v.M?(v.m/v.M*100):0}));
+  if(pts.length>=2){const d=pts[pts.length-1].pct-pts[pts.length-2].pct;if(d<=-15){flags.push(`Score dropped ${Math.abs(d).toFixed(0)}% (${pts[pts.length-2].ex} → ${pts[pts.length-1].ex})`);sev+=2}}
+  const ov=(feBy[s.id]||[]).filter(f=>f.due_date&&f.due_date<td);
+  if(ov.length>=2||(ov.reduce((sm,f)=>sm+Number(f.amount||0),0)>=5000)){flags.push(`${ov.length} overdue fees (₹${ov.reduce((sm,f)=>sm+Number(f.amount||0),0).toLocaleString("en-IN")})`);sev+=1}
+  if(flags.length)alerts.push({s,flags,sev});
+ });
+ alerts.sort((a,b)=>b.sev-a.sev);
+ el.innerHTML=`<div class="card"><h2>Early-Warning Radar (${alerts.length})</h2><p class="mini">Automatically spots 3+ consecutive absences, &lt;75% attendance, 15%+ score drops, or multiple overdue fees.</p>${alerts.length?alerts.map(a=>{const wmsg=`Namaste from Vedic Techno School. Regarding ${a.s.full_name} (${a.s.class_name||""}): ${a.flags.join(", ")}. Kindly contact the school.`;return item(`${a.s.full_name} · ${a.s.class_name||""}`,`<span class="badge ${a.sev>=2?"r":"w"}">${a.sev>=2?"URGENT":"WATCH"}</span>`,a.flags.join(" · "),`<div style="display:flex;flex-wrap:wrap;gap:6px">${callWaBtns(a.s.phone,a.s.full_name,wmsg)}</div>`)}).join(""):'<p class="mini okc">Great news — no at-risk alerts detected right now!</p>'}</div>`;
+}
+
+/* ---------- 21. Question Paper & Exam Readiness Tracker (Staff Only) ---------- */
+async function papersUI(el){
+ el.innerHTML='<p class="mini">Loading…</p>';
+ const clsAllowed=mgr?CLASSES:myCls;
+ const[exR,ppR]=await Promise.all([sb.from("exam_schedule").select("*").order("exam_date"),sb.from("exam_papers").select("*").order("updated_at",{ascending:false})]);
+ const exNames=[...new Set([...(exR.data||[]).map(x=>x.exam),...(ppR.data||[]).map(x=>x.exam)])];
+ const curEx=el.dataset.ex||exNames[0]||"Half Yearly";el.dataset.ex=curEx;
+ const papers=(ppR.data||[]).filter(p=>p.exam===curEx&&(mgr||clsAllowed.includes(p.class_name)));
+ const readyCnt=papers.filter(p=>p.status==="Checked"||p.status==="Printed").length,pct=papers.length?Math.round((readyCnt/papers.length)*100):0;
+ const addForm=clsAllowed.length?`<details class="addbox"><summary>+ Add / Submit Question Paper</summary><div class="card"><div class="row2"><label>Exam name<input id="qp_ex" value="${esc(curEx)}"></label><label>Class<select id="qp_cl">${clsAllowed.map(c=>`<option>${esc(c)}</option>`).join("")}</select></label></div><div class="row2"><label>Subject<input id="qp_sj" placeholder="e.g. English"></label><label>Status<select id="qp_st"><option>Submitted</option><option>Pending</option>${mgr?'<option>Checked</option><option>Printed</option>':""}</select></label></div><label>Upload question paper PDF / photo (optional, staff-only)<input type="file" id="qp_fl" accept=".pdf,image/*"></label><label>Note (e.g. 80 marks, 2 pages)<input id="qp_nt"></label><button type="button" class="btn" id="qp_sv">Save paper status</button> <button type="button" class="btn ghost" data-cancel="1">Cancel</button><div class="msg" id="qp_m"></div></div></details>`:"";
+ const cards=papers.map(p=>{
+  const bc=p.status==="Printed"?"g":p.status==="Checked"?"":"w";
+  const lnk=p.paper_url?`<a class="btn small ghost" href="${esc(p.paper_url)}" target="_blank" rel="noopener">Open File ↗</a> `:"";
+  const mBtns=mgr?`<button type="button" class="btn small ghost" data-qpst="Checked:${p.id}">Mark Checked</button><button type="button" class="btn small ok" data-qpst="Printed:${p.id}">Mark Printed</button>`:(p.status==="Pending"?`<button type="button" class="btn small ok" data-qpst="Submitted:${p.id}">Mark Submitted</button>`:"");
+  const delB=(mgr||p.teacher_id===me.id)?`<button type="button" class="btn small danger" data-qpdel="${p.id}">Delete</button>`:"";
+  return item(`${p.class_name} · ${p.subject}`,`${esc(p.exam)} · ${esc(p.teacher_name||"Teacher")} · <span class="badge ${bc}">${esc(p.status)}</span>`,p.note||"",`<div style="display:flex;flex-wrap:wrap;gap:4px">${lnk}${mBtns}${delB}</div>`);
+ }).join("")||'<p class="mini">No question papers tracked for this exam yet.</p>';
+ el.innerHTML=`<div class="card"><h2>Exam Paper Readiness (${readyCnt}/${papers.length})</h2><div class="att-bar ${pct>=80?"high":pct>=40?"mid":"low"}" style="margin:8px 0"><span style="width:${pct}%"></span></div><label>Filter Exam<input id="qp_filt" list="qp_exl" value="${esc(curEx)}"><datalist id="qp_exl">${exNames.map(n=>`<option value="${esc(n)}">`).join("")}</datalist></label></div>${addForm}<div class="list">${cards}</div>`;
+ el.querySelector("#qp_filt").onchange=e=>{el.dataset.ex=e.target.value.trim()||curEx;papersUI(el)};
+ if(el.querySelector("#qp_sv"))el.querySelector("#qp_sv").onclick=async()=>{
+  const m=el.querySelector("#qp_m"),ex=el.querySelector("#qp_ex").value.trim(),cl=el.querySelector("#qp_cl").value,sj=el.querySelector("#qp_sj").value.trim(),st=el.querySelector("#qp_st").value,nt=el.querySelector("#qp_nt").value.trim()||null,fl=el.querySelector("#qp_fl").files[0];
+  if(!ex||!sj){m.className="msg error";m.textContent="Enter exam and subject.";return}
+  let pUrl=null;m.className="msg";m.textContent="Saving…";
+  if(fl){try{const isImg=fl.type.startsWith("image/"),blob=isImg?await shrink(fl,1200):fl,ext=isImg?"jpg":"pdf",path=`exam_papers/${Date.now()}_${Math.random().toString(36).slice(2,6)}.${ext}`,up=await sb.storage.from("erp_files").upload(path,blob,{upsert:true,contentType:isImg?"image/jpeg":(fl.type||"application/pdf")});if(up.error)throw up.error;pUrl=sb.storage.from("erp_files").getPublicUrl(path).data.publicUrl}catch(e){m.className="msg error";m.textContent="Upload failed: "+(e.message||"Error");return}}
+  const row={exam:ex,class_name:cl,subject:sj,status:st,note:nt,teacher_name:me.full_name||"Teacher",updated_at:new Date().toISOString()};if(pUrl)row.paper_url=pUrl;
+  const{error}=await sb.from("exam_papers").upsert(row,{onConflict:"exam,class_name,subject"});
+  m.className=error?"msg error":"msg ok";m.textContent=error?error.message:"Saved.";if(!error){el.dataset.ex=ex;toast("Saved");papersUI(el)}
+ };
+ el.querySelectorAll("[data-qpst]").forEach(b=>b.onclick=async()=>{const[st,id]=b.dataset.qpst.split(":");await sb.from("exam_papers").update({status:st,updated_at:new Date().toISOString()}).eq("id",id);toast("Status: "+st);papersUI(el)});
+ el.querySelectorAll("[data-qpdel]").forEach(b=>b.onclick=async()=>{await sb.from("exam_papers").delete().eq("id",b.dataset.qpdel);papersUI(el)});
+}
+
+/* ---------- 22. Student Annual Memory & Achievement Timeline ---------- */
+async function timelineUI(el){
+ const stuList=staff?students.filter(s=>mgr||myCls.includes(s.class_name)).sort((a,b)=>a.full_name.localeCompare(b.full_name)):[me];
+ if(!stuList.length){el.innerHTML='<div class="card"><p class="mini">No students available yet.</p></div>';return}
+ const sid=el.dataset.sid&&stuList.some(s=>s.id===el.dataset.sid)?el.dataset.sid:stuList[0].id;el.dataset.sid=sid;
+ const st=stuList.find(s=>s.id===sid)||me;
+ el.innerHTML='<p class="mini">Loading timeline…</p>';
+ const[bdR,tpR,rsR,ccR,glR]=await Promise.all([
+  sb.from("student_badges").select("*").eq("student_id",st.id),
+  sb.from("toppers").select("*").eq("student_id",st.id),
+  sb.from("results").select("*").eq("student_id",st.id),
+  sb.from("cocurricular_grades").select("*").eq("student_id",st.id),
+  sb.from("gallery_photos").select("*").order("created_at",{ascending:false}).limit(6)
+ ]);
+ const events=[];
+ (bdR.data||[]).forEach(b=>events.push({d:b.created_at||today(),ic:"⭐",t:b.title,sub:`Star Badge${b.awarded_by?" · By "+b.awarded_by:""}`,body:b.reason||""}));
+ (tpR.data||[]).forEach(t=>events.push({d:today(),ic:["🥇","🥈","🥉"][t.rank-1]||"🏆",t:`Rank #${t.rank} Topper (${t.class_name})`,sub:`${t.exam||"Exam"} · ${t.percentage}%`,body:"Top rank achiever"}));
+ const byEx={};(rsR.data||[]).forEach(r=>(byEx[r.exam]??=[]).push(r));
+ Object.entries(byEx).forEach(([ex,a])=>{const m=a.reduce((s,x)=>s+x.marks,0),M=a.reduce((s,x)=>s+x.max_marks,0),p=M?(m/M*100).toFixed(1):0;events.push({d:a[0].created_at||today(),ic:"📊",t:`${ex}: ${p}% (Grade ${gradeOf(+p)})`,sub:`${a.length} subjects · ${m}/${M}`,body:""})});
+ const topCC=(ccR.data||[]).filter(c=>c.grade==="A+"||c.grade==="A");
+ if(topCC.length)events.push({d:topCC[0].updated_at||today(),ic:"🎨",t:"Co-Curricular Excellence",sub:topCC.map(c=>`${c.skill} (${c.grade})`).join(" · "),body:""});
+ events.sort((a,b)=>String(b.d).localeCompare(String(a.d)));
+ const picker=staff?`<div class="card"><label style="margin-top:0">Student<select id="tm_stu">${stuList.map(s=>`<option value="${esc(s.id)}" ${s.id===sid?"selected":""}>${esc(s.full_name)} (${esc(s.class_name||"?")})</option>`).join("")}</select></label></div>`:"";
+ const photos=(glR.data||[]).length?`<div class="card"><h3>Campus Memories</h3><div class="gal-grid">${(glR.data||[]).map(p=>`<div class="gal-card"><img src="${esc(p.image_url)}" alt="${esc(p.caption||"")}"><div class="gal-meta">${p.caption?`<span>${esc(p.caption)}</span>`:""}${shareBtn(p.caption||"Vedic Techno School Memory","",p.image_url)}</div></div>`).join("")}</div></div>`:"";
+ el.innerHTML=picker+`<div class="card" id="tm_box"><h2>${esc(st.full_name)}'s Achievement Timeline</h2><p class="mini">${esc(st.class_name||"Vedic Techno School")}${st.admission_no?" · Adm. ID "+esc(st.admission_no):""}</p><p><button type="button" class="btn small ghost" data-print="tm_box">Print Memory Book</button></p>${events.length?events.map(e=>item(`${e.ic} ${e.t}`,`${fmt(e.d)} · ${esc(e.sub)}`,e.body)).join(""):'<p class="mini">Badges, topper medals, and exam milestones will appear here automatically.</p>'}</div>`+photos;
+ if(el.querySelector("#tm_stu"))el.querySelector("#tm_stu").onchange=e=>{el.dataset.sid=e.target.value;timelineUI(el)};
 }
 })();
