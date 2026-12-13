@@ -750,37 +750,73 @@ async function pushOn(){
 }
 function startApkNotifPoller(){
  if(!hasApk()||window._apkPoller)return;
- const KEY="vts-apk-seen-"+(me?me.id:"");
+ const KEY="vts-apk-state-"+(me?me.id:"");
  const q=p=>Promise.resolve(p).then(r=>r.data||[]).catch(()=>[]);
  const poll=async()=>{
   try{
    if(!window.VtsAndroid.hasNotifPerm())return;
-   const since=localStorage.getItem(KEY)||new Date(Date.now()-864e5).toISOString();
-   const[ns,rm,cw,db,gp,pl]=await Promise.all([
-    q(sb.from("notices").select("id,title,body,created_at").gt("created_at",since).order("created_at",{ascending:false}).limit(3)),
-    q(sb.from("diary").select("id,teacher_name,note,created_at").gt("created_at",since).order("created_at",{ascending:false}).limit(3)),
-    q(sb.from("classwork").select("id,work_type,subject,title,created_at").gt("created_at",since).order("created_at",{ascending:false}).limit(3)),
-    !staff?q(sb.from("student_doubts").select("id,subject,reply,replied_at").eq("status","answered").gt("replied_at",since).limit(3)):q(sb.from("student_doubts").select("id,student_name,subject,question,created_at").eq("status","open").gt("created_at",since).limit(3)),
-    q(sb.from("gate_passes").select("id,student_name,status,pass_code,created_at").gt("created_at",since).limit(3)),
-    q(sb.from("school_polls").select("id,kind,title,created_at").gt("created_at",since).order("created_at",{ascending:false}).limit(3))
+   let st=null;try{st=JSON.parse(localStorage.getItem(KEY)||"null")}catch(e){}
+   const first=!st||!st.init,since=(st&&st.since)||new Date().toISOString(),seen=(st&&st.seen)||{};
+   const nowIso=new Date().toISOString();
+   const[ns,ev,rm,cw,db,gp,pl,bd,sy,cc,hl,pt,tp,ex,at,rs,fe,tl,px,sl,cm,mn]=await Promise.all([
+    q(sb.from("notices").select("id,title,body,created_at").gt("created_at",since).limit(5)),
+    q(sb.from("events").select("id,title,event_date,details,created_at").gt("created_at",since).limit(5)),
+    q(sb.from("diary").select("id,teacher_name,note,created_at").gt("created_at",since).limit(5)),
+    q(sb.from("classwork").select("id,work_type,subject,title,created_at").gt("created_at",since).limit(5)),
+    !staff?q(sb.from("student_doubts").select("id,subject,reply,replied_at").eq("status","answered").gt("replied_at",since).limit(5)):q(sb.from("student_doubts").select("id,student_name,subject,question,created_at").eq("status","open").gt("created_at",since).limit(5)),
+    q(sb.from("gate_passes").select("id,student_name,status,pass_code,pickup_time").order("created_at",{ascending:false}).limit(20)),
+    q(sb.from("school_polls").select("id,kind,title,created_at").gt("created_at",since).limit(5)),
+    !staff?q(sb.from("student_badges").select("id,title,reason,created_at").gt("created_at",since).limit(5)):Promise.resolve([]),
+    !staff?q(sb.from("syllabus_topics").select("id,subject,chapter,status,progress_pct,updated_at").gt("updated_at",since).limit(5)):Promise.resolve([]),
+    !staff?q(sb.from("cocurricular_grades").select("id,exam,skill,grade,updated_at").gt("updated_at",since).limit(5)):Promise.resolve([]),
+    q(sb.from("school_holidays").select("id,h_date,title,kind").order("h_date",{ascending:false}).limit(30)),
+    q(sb.from("ptm_dates").select("id,ptm_date,ptm_time,class_name").order("ptm_date",{ascending:false}).limit(10)),
+    q(sb.from("toppers").select("id,class_name,rank,student_name,percentage").limit(20)),
+    q(sb.from("exam_schedule").select("id,exam,subject,exam_date,class_name").order("exam_date",{ascending:false}).limit(25)),
+    !staff?q(sb.from("attendance").select("on_date,present").order("on_date",{ascending:false}).limit(15)):Promise.resolve([]),
+    !staff?q(sb.from("results").select("id,exam,subject,marks,max_marks").order("id",{ascending:false}).limit(40)):Promise.resolve([]),
+    q(sb.from("fees").select("id,title,amount,paid,utr_no,due_date").order("id",{ascending:false}).limit(40)),
+    staff?q(sb.from("teacher_leaves").select("id,teacher_name,status,from_date").limit(20)):Promise.resolve([]),
+    isT?q(sb.from("substitutions").select("id,sub_date,period,class_name,created_at").eq("sub_teacher_id",me.id).gt("created_at",since).limit(5)):Promise.resolve([]),
+    staff&&!admin?q(sb.from("salary_slips").select("id,month_ym,net_pay,paid").eq("staff_id",me.id).limit(12)):Promise.resolve([]),
+    q(sb.from("complaints").select("id,title,about,status,reply").limit(20)),
+    staff?q(sb.from("maintenance_issues").select("id,title,location,status,updated_at").gt("updated_at",since).limit(5)):Promise.resolve([])
    ]);
-   const items=[
-    ...ns.map(n=>({t:"Notice: "+n.title,b:n.body,c:n.created_at})),
-    ...rm.map(r=>({t:"Remark from "+(r.teacher_name||"Teacher"),b:r.note,c:r.created_at})),
-    ...cw.map(x=>({t:`${x.work_type}: ${x.subject}`,b:x.title,c:x.created_at})),
-    ...db.map(x=>!staff?{t:"Doubt answered: "+x.subject,b:x.reply,c:x.replied_at}:{t:`New doubt (${x.subject})`,b:`${x.student_name}: ${x.question}`,c:x.created_at}),
-    ...gp.map(x=>({t:`Gate pass ${x.status}`,b:`${x.student_name||""}${x.pass_code?" · Code "+x.pass_code:""}`,c:x.created_at})),
-    ...pl.map(x=>({t:x.kind==="consent"?"Consent Form":"School Poll",b:x.title,c:x.created_at}))
-   ].filter(x=>x.c);
-   if(items.length){
-    items.sort((a,b)=>a.c.localeCompare(b.c));
-    items.forEach(x=>window.VtsAndroid.notify(x.t,String(x.b||"").slice(0,140)));
-    localStorage.setItem(KEY,items[items.length-1].c);
-   }else if(!localStorage.getItem(KEY)){localStorage.setItem(KEY,new Date().toISOString())}
+   const alerts=[];let maxTs=since;
+   const trackTs=(arr,fn)=>arr.forEach(x=>{const ts=x.replied_at||x.updated_at||x.created_at;if(ts&&ts>maxTs)maxTs=ts;if(!first)alerts.push(fn(x))});
+   const trackSt=(arr,keyFn,fn)=>arr.forEach(x=>{const k=keyFn(x);if(!seen[k]){seen[k]=1;if(!first){const msg=fn(x);if(msg)alerts.push(msg)}}});
+   trackTs(ns,n=>({t:"Notice: "+n.title,b:n.body}));
+   trackTs(ev,e=>({t:"New Event: "+e.title,b:`${fmt(e.event_date)} ${e.details||""}`}));
+   trackTs(rm,r=>({t:"Remark from "+(r.teacher_name||"Teacher"),b:r.note}));
+   trackTs(cw,x=>({t:`${x.work_type}: ${x.subject}`,b:x.title}));
+   trackTs(pl,x=>({t:x.kind==="consent"?"New Consent Form":"New School Poll",b:x.title}));
+   trackTs(db,x=>!staff?{t:"Doubt answered: "+x.subject,b:x.reply}:{t:`New doubt (${x.subject})`,b:`${x.student_name}: ${x.question}`});
+   trackTs(bd,x=>({t:"New Star Badge!",b:x.title+(x.reason?" · "+x.reason:"")}));
+   trackTs(sy,x=>({t:"Syllabus: "+x.subject,b:`${x.chapter} · ${x.status} (${x.progress_pct}%)`}));
+   trackTs(cc,x=>({t:"Co-curricular: "+x.skill,b:`${x.exam} — Grade ${x.grade}`}));
+   trackTs(px,x=>({t:"Proxy Period Assigned",b:`${fmt(x.sub_date)} · Period ${x.period} (${x.class_name})`}));
+   trackTs(mn,x=>({t:"Maintenance "+x.status.replace("_"," "),b:`${x.title} · ${x.location}`}));
+   trackSt(hl,x=>`hl:${x.id}:${x.h_date}:${x.title}`,x=>({t:"Holiday: "+x.title,b:fmt(x.h_date)}));
+   trackSt(pt,x=>`pt:${x.id}:${x.ptm_date}`,x=>({t:"Parent-Teacher Meeting",b:`${fmt(x.ptm_date)} ${x.ptm_time||""}`}));
+   trackSt(tp,x=>`tp:${x.id}:${x.rank}`,x=>({t:"Topper Announced",b:`#${x.rank} ${x.student_name} (${x.class_name}) — ${x.percentage}%`}));
+   trackSt(ex,x=>`ex:${x.id}:${x.exam}:${x.exam_date}`,x=>({t:"Exam: "+x.exam,b:`${x.subject} on ${fmt(x.exam_date)}`}));
+   trackSt(at,x=>`at:${x.on_date}:${x.present}`,x=>({t:"Attendance Update",b:`${x.present?"Present":"Absent"} on ${fmt(x.on_date)}`}));
+   trackSt(rs,x=>`rs:${x.id}:${x.marks}`,x=>({t:"Marks Updated: "+x.subject,b:`${x.exam}: ${x.marks}/${x.max_marks}`}));
+   trackSt(fe,x=>`fe:${x.id}:${!!x.paid}:${x.utr_no||""}`,x=>{
+    if(!staff)return x.paid?{t:"Fee Payment Verified",b:x.title}:{t:"Fee Due: "+x.title,b:`₹${x.amount} · Due ${fmt(x.due_date)}`};
+    return !x.paid&&x.utr_no?{t:"UPI Proof Submitted",b:`${x.title} · UTR ${x.utr_no}`}:null;
+   });
+   trackSt(gp,x=>`gp:${x.id}:${x.status}`,x=>(!staff&&x.status!=="pending")||(staff&&x.status==="pending")?{t:"Gate pass "+x.status.replace("_"," "),b:`${x.student_name||""}${x.pass_code?" · Code "+x.pass_code:""}`}:null);
+   trackSt(tl,x=>`tl:${x.id}:${x.status}`,x=>(admin&&x.status==="pending")||(isT&&x.status!=="pending")?{t:"Leave "+x.status,b:`${x.teacher_name||""} (${fmt(x.from_date)})`}:null);
+   trackSt(sl,x=>`sl:${x.id}:${!!x.paid}`,x=>({t:x.paid?"Salary Paid":"Salary Slip Ready",b:`${x.month_ym} · ₹${x.net_pay}`}));
+   trackSt(cm,x=>`cm:${x.id}:${x.status}:${x.reply||""}`,x=>!staff&&x.reply?{t:"Reply from Principal",b:x.reply}:admin&&x.status==="new"?{t:"New Complaint",b:x.title||x.about}:null);
+   const keys=Object.keys(seen);if(keys.length>600)keys.slice(0,keys.length-500).forEach(k=>delete seen[k]);
+   if(!first&&alerts.length)alerts.slice(0,8).forEach(a=>window.VtsAndroid.notify(a.t,String(a.b||"").slice(0,140)));
+   localStorage.setItem(KEY,JSON.stringify({init:true,since:maxTs>since?maxTs:nowIso,seen}));
   }catch(e){}
  };
  poll();
- window._apkPoller=setInterval(poll,60000);
+ window._apkPoller=setInterval(poll,30000);
 }
 async function enablePush(){
  if(hasApk()){
