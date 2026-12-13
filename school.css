@@ -22,7 +22,8 @@
 }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;overscroll-behavior-y:contain}
+.btn,.app-tile,.dock-btn,.snav-btn,.tab{-webkit-user-select:none;user-select:none}
 body{margin:0;font-family:'Poppins','Noto Sans Devanagari','Noto Sans Oriya',system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55;overflow-x:hidden}
 body.app{min-height:100vh}
 

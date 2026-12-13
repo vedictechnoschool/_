@@ -668,25 +668,91 @@ async function home(el){
    +ptmCard}
  el.innerHTML=top+quickApps+`<div class="dash">${c}</div>`}
 
-// ---- Push notifications (100% Free Web Push) ----
+// ---- Push notifications (100% Free Web Push + Android APK Native Bridge) ----
 function b64(s){const r=atob((s+"=".repeat((4-s.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/"));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))}
 const BELL='<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5-6.7V3a2 2 0 1 0-4 0v1.3A7 7 0 0 0 5 11v5l-2 2v1h18v-1z"/></svg>';
+const hasApk=()=>typeof window.VtsAndroid!=="undefined";
 const pushReal=()=>typeof VAPID_PUBLIC_KEY!=="undefined"&&!VAPID_PUBLIC_KEY.includes("YOUR-")&&"serviceWorker" in navigator&&"PushManager" in window;
-const pushOK=()=>"Notification" in window&&pushReal();
-async function pushOn(){if(Notification.permission!=="granted")return false;try{return !!(await(await navigator.serviceWorker.ready).pushManager.getSubscription())}catch(e){return false}}
-async function enablePush(){if(!pushReal())return false;const r=await Notification.requestPermission();if(r!=="granted")return false;
+const pushOK=()=>hasApk()||("Notification" in window&&pushReal());
+async function pushOn(){
+ if(hasApk()){try{return !!window.VtsAndroid.hasNotifPerm()}catch(e){return false}}
+ if(Notification.permission!=="granted")return false;
+ try{return !!(await(await navigator.serviceWorker.ready).pushManager.getSubscription())}catch(e){return false}
+}
+function startApkNotifPoller(){
+ if(!hasApk()||window._apkPoller)return;
+ const KEY="vts-apk-seen-"+(me?me.id:"");
+ const poll=async()=>{
+  try{
+   if(!window.VtsAndroid.hasNotifPerm())return;
+   const since=localStorage.getItem(KEY)||new Date(Date.now()-864e5).toISOString();
+   const[{data:ns},{data:rm}]=await Promise.all([
+    sb.from("notices").select("id,title,body,created_at").gt("created_at",since).order("created_at",{ascending:false}).limit(3),
+    sb.from("diary").select("id,teacher_name,note,created_at").gt("created_at",since).order("created_at",{ascending:false}).limit(3)
+   ]);
+   const items=[...(ns||[]).map(n=>({t:"Notice: "+n.title,b:n.body,c:n.created_at})),...(rm||[]).map(r=>({t:"Remark from "+(r.teacher_name||"Teacher"),b:r.note,c:r.created_at}))];
+   if(items.length){
+    items.sort((a,b)=>a.c.localeCompare(b.c));
+    items.forEach(x=>window.VtsAndroid.notify(x.t,String(x.b||"").slice(0,140)));
+    localStorage.setItem(KEY,items[items.length-1].c);
+   }else if(!localStorage.getItem(KEY)){localStorage.setItem(KEY,new Date().toISOString())}
+  }catch(e){}
+ };
+ poll();
+ window._apkPoller=setInterval(poll,60000);
+}
+async function enablePush(){
+ if(hasApk()){
+  return await new Promise(res=>{
+   window._onAndroidNotifResult=ok=>{if(ok)startApkNotifPoller();res(!!ok)};
+   try{window.VtsAndroid.requestNotifPerm()}catch(e){res(false)}
+  });
+ }
+ if(!pushReal())return false;
+ const r=await Notification.requestPermission();if(r!=="granted")return false;
  const reg=await navigator.serviceWorker.ready,sub=(await reg.pushManager.getSubscription())||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID_PUBLIC_KEY)}),j=sub.toJSON();
- const{error}=await sb.from("push_subscriptions").upsert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:"endpoint"});if(error){alert(error.message);return false}return true}
-async function pushUI(){const b=document.getElementById("pushBtn");if(!b||!pushOK())return;b.hidden=false;b.innerHTML=BELL;
- const set=on=>{b.classList.toggle("on",!!on);b.title=on?"Notifications are on (tap to turn off)":"Turn on notifications"};set(await pushOn());
- b.onclick=async()=>{if(b.classList.contains("on")){if(pushReal()){const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s){await sb.from("push_subscriptions").delete().eq("endpoint",s.endpoint);await s.unsubscribe()}}set(false);return}
-  if(Notification.permission==="denied"){alert("Notifications are blocked for this site. Allow them in your browser settings, then try again.");return}set(await enablePush())};
- if(pushReal()&&Notification.permission==="granted"&&!(await pushOn()))enablePush();
- setTimeout(pushPrompt,1500)}
-function pushPrompt(){if(!pushOK()||Notification.permission!=="default")return;try{if(Date.now()-(+localStorage.getItem("vts-push-ask")||0)<3*864e5)return}catch(e){}
- const m=document.getElementById("pushAsk");if(!m)return;m.hidden=false;
- document.getElementById("pushYes").onclick=async()=>{m.hidden=true;const ok=await enablePush(),b=document.getElementById("pushBtn");if(b)b.classList.toggle("on",ok)};
- document.getElementById("pushNo").onclick=()=>{m.hidden=true;try{localStorage.setItem("vts-push-ask",Date.now())}catch(e){}}}
+ const{error}=await sb.from("push_subscriptions").upsert({endpoint:j.endpoint,p256dh:j.keys.p256dh,auth:j.keys.auth},{onConflict:"endpoint"});
+ if(error){alert(error.message);return false}
+ return true;
+}
+async function pushUI(){
+ const b=document.getElementById("pushBtn");if(!b||!pushOK())return;b.hidden=false;b.innerHTML=BELL;
+ const set=on=>{b.classList.toggle("on",!!on);b.title=on?"Notifications are on":"Turn on notifications"};
+ const onNow=await pushOn();set(onNow);
+ if(hasApk()&&onNow)startApkNotifPoller();
+ b.onclick=async()=>{
+  if(b.classList.contains("on")){
+   if(hasApk()){toast("Notifications are managed in Android App Settings");return}
+   if(pushReal()){const s=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(s){await sb.from("push_subscriptions").delete().eq("endpoint",s.endpoint);await s.unsubscribe()}}
+   set(false);return;
+  }
+  if(!hasApk()&&Notification.permission==="denied"){alert("Notifications are blocked for this site. Please allow notifications in your browser site settings, then try again.");return}
+  set(await enablePush());
+ };
+ if(!hasApk()&&pushReal()&&Notification.permission==="granted"&&!onNow)await enablePush();
+ setTimeout(pushPrompt,450);
+}
+async function pushPrompt(){
+ if(!pushOK())return;
+ if(await pushOn())return;
+ const m=document.getElementById("pushAsk");if(!m)return;
+ const pTxt=m.querySelector("p"),yesBtn=document.getElementById("pushYes");
+ if(!hasApk()&&Notification.permission==="denied"){
+  if(pTxt)pTxt.textContent="Notifications are currently blocked in your browser. Tap Settings / Lock icon in the address bar and allow Notifications to receive attendance, fee, and remark alerts.";
+  if(yesBtn)yesBtn.textContent="I've enabled it — Retry";
+ }else{
+  if(pTxt)pTxt.textContent="Allow notifications so you receive every attendance update, fee reminder, remark, mark, and school notice immediately.";
+  if(yesBtn)yesBtn.textContent="Allow notifications";
+ }
+ m.hidden=false;
+ document.getElementById("pushYes").onclick=async()=>{
+  const ok=await enablePush(),b=document.getElementById("pushBtn");
+  if(b)b.classList.toggle("on",ok);
+  if(ok){m.hidden=true;toast("Notifications enabled!")}
+  else if(!hasApk()&&Notification.permission==="denied"){alert("Please enable Notifications in your browser's site settings (tap the lock/info icon near the URL).")}
+ };
+ document.getElementById("pushNo").onclick=()=>{m.hidden=true};
+}
 
 // ---- Profile & gallery photos ----
 async function photoUrl(p){if(!p)return"";const c=PH[p];if(c&&Date.now()-c.t<3e6)return c.u;const{data}=await sb.storage.from("avatars").createSignedUrl(p,3600);const u=data?.signedUrl||"";PH[p]={u,t:Date.now()};return u}

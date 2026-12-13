@@ -78,10 +78,15 @@ table.gs{width:70mm;max-width:100%;margin:10px 0}table.gs td,table.gs th{padding
 }`;
 
 function open_(title,body,page){
+ const bar=`<div class="printbar"><b>${e(title)}</b><div class="pbtns"><button class="pbtn" onclick="window.print()">Print / Save PDF</button><button class="pbtn sec" onclick="window.close()">Close</button></div></div>`;
+ const fullHtml=`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)}</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet"><style>@page{size:${page};margin:8mm}${css()}</style></head><body>${bar}${body}<script>window.onload=function(){setTimeout(function(){try{window.print()}catch(x){}},600)}<\/script></body></html>`;
+ if(window.VtsAndroid&&typeof window.VtsAndroid.printHtml==="function"){
+  window.VtsAndroid.printHtml(title,fullHtml.replace(/<script>[\s\S]*?<\/script>/,""));
+  return;
+ }
  const w=window.open("","_blank");
  if(!w){alert("Please allow pop-ups for this site, then try again.");return}
- const bar=`<div class="printbar"><b>${e(title)}</b><div class="pbtns"><button class="pbtn" onclick="window.print()">Print / Save PDF</button><button class="pbtn sec" onclick="window.close()">Close</button></div></div>`;
- w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)}</title><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet"><style>@page{size:${page};margin:8mm}${css()}</style></head><body>${bar}${body}<script>window.onload=function(){setTimeout(function(){try{window.print()}catch(x){}},600)}<\/script></body></html>`);
+ w.document.write(fullHtml);
  w.document.close();
 }
 

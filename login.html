@@ -16,8 +16,9 @@
 <section class="pane"><div class="card"><h1 data-i18n="login_title">School login</h1><p class="mini" data-i18n="login_intro">Parents and students use the login the school gave them. Teachers use theirs.</p>
 <label for="lid" data-i18n="login_id">Login ID</label><input id="lid" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="e.g. vts4k9m2">
 <label for="pw" data-i18n="password">Password</label><input id="pw" type="password" autocomplete="current-password">
-<button class="btn" id="go" data-i18n="login_btn">Log in</button><div class="msg" id="msg" role="alert"></div></div></section></main>
+<button class="btn" id="go" data-i18n="login_btn">Log in</button><div class="msg" id="msg" role="alert"></div><p class="mini" id="apkLink" style="text-align:center;margin-top:14px"><a href="vedic-techno-school.apk" download style="color:var(--accent);font-weight:600;text-decoration:none">📱 Download Android App (.apk)</a></p></div></section></main>
 <script>
+if(typeof window.VtsAndroid!=="undefined")document.getElementById("apkLink").hidden=true;
 async function login(){const m=document.getElementById("msg");m.className="msg";m.textContent="";
 const{error}=await sb.auth.signInWithPassword({email:toEmail(lid.value),password:pw.value});
 if(error){m.className="msg error";m.textContent="Wrong login ID or password. Ask the school office for help.";return}location.href="index.html"}
