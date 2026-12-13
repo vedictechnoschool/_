@@ -1,4 +1,4 @@
-# Setup & Go-Live Guide (Brief Checklist)
+# Setup & Go-Live Guide (100% Free Stack)
 
 > Delete `SETUP.md`, `sql/`, and `supabase/` before your final push to GitHub Pages.
 
@@ -11,19 +11,20 @@
 
 ---
 
-## 2. Supabase Edge Functions
-1. **`school-admin` (v5 — Required):**
+## 2. Supabase Edge Functions (Free)
+1. **`school-admin` (v6 — Required):**
    - Go to **Edge Functions > `school-admin`** (create it if missing).
    - Paste all of `supabase/functions/school-admin/index.ts`, keep **Verify JWT** ON, and click **Deploy**.
-2. **`send-push` (For Phone Push Notifications):**
+2. **`send-push` (100% Free Phone Push Notifications):**
    - Create/open Edge Function named `send-push`.
-   - Paste all of `supabase/functions/send-push/index.ts`, turn **OFF** **Verify JWT**, and click **Deploy**.
-3. **`send-alert` (For Automated WhatsApp / SMS / Voice Calls):**
-   - Paste `supabase/functions/send-alert/index.ts` and click **Deploy**.
+   - Paste all of `supabase/functions/send-push/index.ts`, turn **OFF** **Verify JWT** (protected by `x-push-secret`), and click **Deploy**.
+3. **Remove Paid Functions (if you deployed them earlier):**
+   - In **Supabase > Edge Functions**, delete **`send-alert`** (no longer used).
+   - In **Supabase > Edge Functions > Secrets**, delete any `TWILIO_SID`, `TWILIO_TOKEN`, `TWILIO_FROM`, `TWILIO_WHATSAPP_FROM`, or `TWILIO_VOICE_FROM` secrets.
 
 ---
 
-## 3. Push Notification System Setup
+## 3. Free Push Notification System Setup
 1. **VAPID Keys:**
    - `VAPID_PUBLIC_KEY` is already set in `supabase-client.js`.
    - If you do not have the matching Private Key, run `npx web-push generate-vapid-keys`, put the new Public Key in `supabase-client.js`, and keep the Private Key secret.
@@ -33,43 +34,23 @@
    - `VAPID_SUBJECT` — e.g. `mailto:vedictechnoschool@gmail.com`
    - `PUSH_SECRET` — any long random text (e.g. 32+ characters)
 3. **Database Extensions & Triggers (`sql/push.sql`):**
-   - Under **Supabase > Database > Extensions**, enable **`pg_net`** (and enable **`pg_cron`** if you want automatic 9:05 AM absent alerts and 1st/10th/20th monthly fee-due alerts).
+   - Under **Supabase > Database > Extensions**, enable **`pg_net`** (and enable **`pg_cron`** if you want automatic 9:05 AM IST absent alerts and 1st/10th/20th monthly fee-due alerts).
    - Open `sql/push.sql`, replace `CHANGE-THIS-TO-A-LONG-RANDOM-TEXT` with your exact `PUSH_SECRET`, paste into **SQL Editor**, and click **Run**.
-   - *(You can also send monthly fee due push notifications anytime with the button in **Fees**.)*
+   - *(You can also send monthly fee due push notifications anytime with one tap inside **Fees**.)*
 
 ---
 
-## 4. WhatsApp & Voice Calling Setup (Twilio)
-> Direct 1-tap **Call** and **WhatsApp** buttons in **People**, **Fees**, **Admissions**, **Attendance**, and **Admin > Alerts** work immediately for free without Twilio. To send **automated bulk WhatsApp, SMS, or Voice Calls** from **Admin > Alerts**:
-
-1. Create an account at **twilio.com** (upgrade from trial to remove trial restrictions and call/message unverified parent numbers).
-2. **Get a Voice / SMS Phone Number:** Buy an active Twilio phone number with **Voice** (and **SMS** if needed) enabled.
-3. **Set up WhatsApp Sender:**
-   - *For quick testing:* Go to **Messaging > Try it out > Send a WhatsApp message** (Twilio WhatsApp Sandbox, e.g. `whatsapp:+14155238886`; each test parent joins by sending the join code).
-   - *For real school launch:* Go to **Messaging > Senders > WhatsApp Senders**, connect your Meta Business Manager account, and register your school's WhatsApp Business number.
-4. **Add Secrets in `Supabase > Edge Functions > Secrets`:**
-   - `TWILIO_SID` — Account SID from Twilio Console
-   - `TWILIO_TOKEN` — Auth Token from Twilio Console
-   - `TWILIO_FROM` — Your Twilio phone number (e.g. `+1234567890`)
-   - `TWILIO_WHATSAPP_FROM` — e.g. `whatsapp:+14155238886` (or your approved WhatsApp Business number)
-   - `TWILIO_VOICE_FROM` — Your Twilio Voice-capable number (e.g. `+1234567890`)
-5. **India SMS Note:** Bulk SMS in India requires **TRAI DLT registration**; WhatsApp Business + Voice Calls work without DLT.
+## 4. Free Call, WhatsApp & Free Alternatives
+- **Already Built-In (100% Free):**
+  - **1-Tap Call (`tel:`) & WhatsApp (`wa.me`)** buttons appear inside **Fees**, **People / Students**, **Admissions**, **Attendance**, and **Alerts > Direct Call & WhatsApp**, opening your phone's own Dialer or WhatsApp with the message pre-filled.
+  - **Free Portal & Web Push Broadcasts** work inside **Notices** and **Alerts** via `send-push` (unlimited, zero cost).
+- **Other 100% Free Alternatives (if you ever want automated chat/email):**
+  - **Telegram Bot API:** 100% free unlimited automated alerts if parents subscribe to your school Telegram bot.
+  - **Free Email APIs (e.g., Brevo 300/day free or Resend 3,000/month free)** for email fee receipts/alerts.
 
 ---
 
-## 5. How to Set Up AI Voice Calling (Not Implemented — Architecture Guide)
-If you later want an **AI voice assistant** that calls parents, greets them by name, tells them their exact unpaid fee balance, and answers basic questions:
-1. **Pick a Voice AI platform:** Create an account on **Vapi.ai** or **Retell AI** (or build directly with **Twilio Voice Media Streams + OpenAI Realtime API**), and connect your **Twilio Voice** number.
-2. **Create a Read-Only Lookup Edge Function in Supabase:**
-   - Deploy a Supabase Edge Function (protected by a secret header) that accepts `{ phone }` or `{ student_id }`, queries `profiles` and unpaid `fees`, and returns JSON like `{ student_name, class_name, total_due, next_due_date }`.
-3. **Configure the AI Agent Prompt & Tool:**
-   - In Vapi/Retell, give the agent a polite school receptionist system prompt (in English, Hindi, or Odia) and attach the Supabase Edge Function as a tool / dynamic context variable.
-4. **Trigger Outbound Calls:**
-   - Call the Vapi/Retell outbound call API from a Supabase Edge Function whenever fees are overdue or an urgent announcement is posted.
-
----
-
-## 6. Auth Cleanup, Firebase & Final Checks
+## 5. Auth Cleanup, Firebase & Final Checks
 1. **Delete Example Users (`SQL Editor > New query`):**
    ```sql
    delete from auth.users

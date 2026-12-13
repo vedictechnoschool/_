@@ -1,5 +1,5 @@
-// School helper (version 5): creates student/teacher accounts (single or bulk CSV), promotes classes,
-// changes login details, and sends WhatsApp/SMS/Voice Call alerts. The service_role key stays here, never in the website.
+// School helper (version 6): creates student/teacher accounts (single or bulk CSV), promotes classes,
+// and changes login details. The service_role key stays here, never in the website.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
@@ -10,18 +10,11 @@ const PROMOTE_TARGETS = [...CLASSES, "Graduated"];
 const ID_CH = "abcdefghjkmnpqrstuvwxyz23456789";
 const PW_CH = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const rnd = (n: number, set: string) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => set[x % set.length]).join("");
-const xmlEsc = (s: string) => String(s || "").replace(/[&<>'"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&apos;", '"': "&quot;" }[c] || c));
-const normPhone = (p: string) => {
-  const d = String(p || "").replace(/\D/g, "");
-  if (!d) return "";
-  if (d.length === 10) return "+91" + d;
-  return String(p).trim().startsWith("+") ? "+" + d : "+" + d;
-};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   const b = await req.json().catch(() => ({}));
-  if (b.action === "ping") return json({ ok: true, version: 5 });
+  if (b.action === "ping") return json({ ok: true, version: 6 });
 
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
   const { data: { user } } = await db.auth.getUser((req.headers.get("Authorization") || "").replace("Bearer ", ""));
@@ -142,49 +135,6 @@ Deno.serve(async (req) => {
       if (error) return json({ error: error.message });
       if (login_id !== t.login_id) await db.from("profiles").update({ login_id }).eq("id", t.id);
       return json({ login_id, password: patch.password || null, name: t.full_name });
-    }
-    if (b.action === "alert") {
-      if (!topAdmin) return json({ error: "Only the principal or developer can send alerts." }, 403);
-      const sid = Deno.env.get("TWILIO_SID"), tok = Deno.env.get("TWILIO_TOKEN");
-      if (!sid || !tok) return json({ error: "Twilio secrets (TWILIO_SID / TWILIO_TOKEN) are not configured in Supabase yet. Use the Quick Call / WhatsApp list below or see SETUP.md." });
-
-      let q = db.from("profiles").select("phone").eq("role", "student").not("phone", "is", null);
-      if (b.audience !== "all") q = q.eq("class_name", b.audience);
-      const { data } = await q;
-      const list = (data || []).map((p: any) => normPhone(p.phone)).filter(Boolean);
-      const msgText = String(b.message || "").trim();
-      if (!msgText) return json({ error: "Enter a message." });
-
-      if (b.channel === "call") {
-        const fromVoice = (Deno.env.get("TWILIO_VOICE_FROM") || Deno.env.get("TWILIO_FROM") || "").replace(/^whatsapp:/, "");
-        if (!fromVoice) return json({ error: "Set TWILIO_VOICE_FROM or TWILIO_FROM secret in Supabase." });
-        const twiml = `<Response><Say voice="Polly.Aditi" language="en-IN">Namaste. Message from Vedic Techno School. ${xmlEsc(msgText)}</Say></Response>`;
-        let sent = 0;
-        for (const to of list) {
-          const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls.json`, {
-            method: "POST",
-            headers: { Authorization: "Basic " + btoa(`${sid}:${tok}`), "Content-Type": "application/x-www-form-urlencoded" },
-            body: new URLSearchParams({ To: to, From: fromVoice, Twiml: twiml }),
-          });
-          if (res.ok) sent++;
-        }
-        return json({ sent, total: list.length });
-      }
-
-      const isWa = b.channel === "whatsapp";
-      const rawFrom = (isWa ? (Deno.env.get("TWILIO_WHATSAPP_FROM") || Deno.env.get("TWILIO_FROM")) : Deno.env.get("TWILIO_FROM")) || "";
-      const from = isWa ? (rawFrom.startsWith("whatsapp:") ? rawFrom : "whatsapp:" + rawFrom) : rawFrom.replace(/^whatsapp:/, "");
-      if (!from) return json({ error: "Set TWILIO_FROM (or TWILIO_WHATSAPP_FROM) secret in Supabase." });
-      let sent = 0;
-      for (const to of list) {
-        const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
-          method: "POST",
-          headers: { Authorization: "Basic " + btoa(`${sid}:${tok}`), "Content-Type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({ To: (isWa ? "whatsapp:" : "") + to, From: from, Body: msgText }),
-        });
-        if (res.ok) sent++;
-      }
-      return json({ sent, total: list.length });
     }
     return json({ error: "Unknown action" }, 400);
   } catch (e) {
