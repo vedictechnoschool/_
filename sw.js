@@ -32,7 +32,7 @@ self.addEventListener("push", e => {
   let d = {};
   try { d = e.data.json(); } catch (x) { d = { body: e.data ? e.data.text() : "" }; }
   e.waitUntil(
-    self.registration.showNotification(d.title || "Vedic Techno School", {
+    self.registration.showNotification(d.title || "Vedians", {
       body: d.body || "",
       icon: "logo.jpeg",
       badge: "logo.jpeg",
