@@ -72,32 +72,22 @@ window.checkVediansUpdate = async function(manual){
       return;
     }
     const prevWeb = (() => { try{ return localStorage.getItem("vts-web-ver") || ""; }catch(e){ return ""; } })();
-    const refreshSite = async () => {
+    if(prevWeb !== v.webVersion){
       try{ localStorage.setItem("vts-web-ver", v.webVersion); }catch(e){}
-      if("caches" in window){ try{ const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }catch(e){} }
-      if("serviceWorker" in navigator){ try{ const reg = await navigator.serviceWorker.getRegistration(); if(reg) await reg.update(); }catch(e){} }
-      window.location.reload();
-    };
-    if((prevWeb && prevWeb !== v.webVersion) || manual){
-      if(prevWeb && prevWeb !== v.webVersion){
-        showModal(
-          "New Update Ready (v" + v.versionName + ")",
-          v.notes || "A newer version of the Vedians website & ERP is available.",
-          "Update Website Now",
-          refreshSite,
-          `<p style="margin:0;font-size:.82rem"><a href="${esc(v.apkUrl || "vedic-techno-school.apk")}" download style="color:#4f46e5;font-weight:600">Download Latest Android APK (v${esc(v.versionName)})</a></p>`
-        );
-      } else if(manual){
-        showModal(
-          "Vedians is Up to Date (v" + v.versionName + ")",
-          "You already have the latest website version loaded. You can refresh cached files or download the latest Android app (.apk) below.",
-          "Refresh Website Cache",
-          refreshSite,
-          `<p style="margin:0;font-size:.82rem"><a href="${esc(v.apkUrl || "vedic-techno-school.apk")}" download style="color:#4f46e5;font-weight:600">Download Android APK (v${esc(v.versionName)})</a></p>`
-        );
+      if(prevWeb){
+        if("caches" in window){ try{ const ks = await caches.keys(); await Promise.all(ks.map(k => caches.delete(k))); }catch(e){} }
+        if("serviceWorker" in navigator){ try{ const reg = await navigator.serviceWorker.getRegistration(); if(reg) await reg.update(); }catch(e){} }
       }
-    } else if(!prevWeb){
-      try{ localStorage.setItem("vts-web-ver", v.webVersion); }catch(e){}
+    }
+    if(manual){
+      const url = v.apkUrl || "vedic-techno-school.apk";
+      showModal(
+        "Vedians Android App (v" + v.versionName + ")",
+        (v.notes ? v.notes + " " : "") + "Download or update the Vedians Android app (.apk) on your phone.",
+        "Update App (v" + v.versionName + " .apk)",
+        () => { window.location.href = url; },
+        `<p style="margin:0;font-size:.8rem;color:#5c6480">The website always stays up to date automatically in your browser. If you already have the Vedians app installed, just tap <b>Update</b> when the .apk opens.</p>`
+      );
     }
   }catch(e){}
 };
