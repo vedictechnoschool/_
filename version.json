@@ -1,7 +1,7 @@
 {
-  "versionCode": 10,
-  "versionName": "1.9",
+  "versionCode": 11,
+  "versionName": "2.0",
   "apkUrl": "https://vedictechnoschool.co.in/vedic-techno-school.apk",
-  "webVersion": "2026.12.14.19",
-  "notes": "Fixed Android Back button navigation, added nested section URLs (#/section/), and press-back-again exit guard."
+  "webVersion": "2026.12.14.20",
+  "notes": "Added Smart Weekly Timetable Maker with teacher-subject CSV upload, conflict-free scheduling, Games & Free/Library periods, and weekly grids."
 }

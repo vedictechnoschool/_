@@ -263,11 +263,12 @@ function applySubToEl(k,el,sub){
  if(k==="calendar"&&/^\d{4}-\d{2}$/.test(sub[0])){el.dataset.cy=+sub[0].slice(0,4);el.dataset.cm=+sub[0].slice(5,7)-1}
  if(k==="payroll"){if(sub[0])el.dataset.dt=sub[0];if(sub[1])el.dataset.ym=sub[1]}
  if(k==="substitutions"){if(sub[0])el.dataset.dt=sub[0];if(sub[1])el.dataset.tid=sub[1]}
+ if(k==="timetable"){if(sub[0])el.dataset.cls=sub[0];if(sub[1])el.dataset.mode=sub[1]}
  if(k==="cocurricular"){if(sub[0])el.dataset.cl=sub[0];if(sub[1])el.dataset.ex=sub[1]}
  if(k==="fees"&&sub[0]){FEE_FILT=sub[0]}
 }
 
-function renderSec(el){const x=el.dataset.sec;const M={notices:noticesUI,attendance:attend,admin:adminUI,users:people,students:studentsAdminUI,data:devData,docs:docsUI,teachers:teachersUI,photos:photosUI,roster:rosterUI,mystudents:mystudentsUI,gallery:galleryUI,reviews:reviewsModUI,classwork:classworkUI,syllabus:syllabusUI,substitutions:substitutionsUI,gatepass:gatepassUI,health:healthUI,payroll:payrollUI,calendar:calendarUI,polls:pollsUI,transport:transportUI,badges:badgesUI,doubts:doubtsUI,cocurricular:cocurricularUI,seating:seatingUI,qrscan:qrscanUI,maintenance:maintenanceUI,audit:auditUI,digest:digestUI,radar:radarUI,papers:papersUI,timeline:timelineUI};M[x]?M[x](el):load(el)}
+function renderSec(el){const x=el.dataset.sec;const M={notices:noticesUI,attendance:attend,admin:adminUI,users:people,students:studentsAdminUI,data:devData,docs:docsUI,teachers:teachersUI,photos:photosUI,roster:rosterUI,mystudents:mystudentsUI,gallery:galleryUI,reviews:reviewsModUI,timetable:timetableUI,classwork:classworkUI,syllabus:syllabusUI,substitutions:substitutionsUI,gatepass:gatepassUI,health:healthUI,payroll:payrollUI,calendar:calendarUI,polls:pollsUI,transport:transportUI,badges:badgesUI,doubts:doubtsUI,cocurricular:cocurricularUI,seating:seatingUI,qrscan:qrscanUI,maintenance:maintenanceUI,audit:auditUI,digest:digestUI,radar:radarUI,papers:papersUI,timeline:timelineUI};M[x]?M[x](el):load(el)}
 function goto(x){if(x==="home"||allModules().includes(x))openModule(x)}
 
 window.mountPortal=async()=>{
@@ -1783,5 +1784,467 @@ async function timelineUI(el){
  const photos=(glR.data||[]).length?`<div class="card"><h3>Campus Memories</h3><div class="gal-grid">${(glR.data||[]).map(p=>`<div class="gal-card"><img src="${esc(p.image_url)}" alt="${esc(p.caption||"")}"><div class="gal-meta">${p.caption?`<span>${esc(p.caption)}</span>`:""}${shareBtn(p.caption||"Vedic Techno School Memory","",p.image_url)}</div></div>`).join("")}</div></div>`:"";
  el.innerHTML=picker+`<div class="card" id="tm_box"><h2>${esc(st.full_name)}'s Achievement Timeline</h2><p class="mini">${esc(st.class_name||"Vedic Techno School")}${st.admission_no?" · Adm. ID "+esc(st.admission_no):""}</p><p><button type="button" class="btn small ghost" data-print="tm_box">Print Memory Book</button></p>${events.length?events.map(e=>item(`${e.ic} ${e.t}`,`${fmt(e.d)} · ${esc(e.sub)}`,e.body)).join(""):'<p class="mini">Badges, topper medals, and exam milestones will appear here automatically.</p>'}</div>`+photos;
  if(el.querySelector("#tm_stu"))el.querySelector("#tm_stu").onchange=e=>{el.dataset.sid=e.target.value;pushSubRoute(el.dataset.sid);timelineUI(el)};
+}
+
+/* ---------- 23. Smart Timetable Maker & Weekly Timetable Grid ---------- */
+function defaultTTConfig(){
+ return{
+  days:[...DAYS],
+  periodsPerDay:7,
+  startTime:"09:00",
+  periodMins:40,
+  lunchAfter:4,
+  lunchMins:25,
+  gamesPerWeek:2,
+  gamesLabel:"Games & Sports",
+  gamesTeacher:"Sports Coach",
+  freePerWeek:1,
+  freeLabel:"Free / Library",
+  fillRestWithFree:true,
+  preferCoreMorning:true,
+  matrix:[]
+ };
+}
+function loadTTConfig(){
+ try{const r=localStorage.getItem("vts-tt-maker-v1");if(r){const p=JSON.parse(r);return{...defaultTTConfig(),...p,days:Array.isArray(p.days)&&p.days.length?p.days:[...DAYS],matrix:Array.isArray(p.matrix)?p.matrix:[]}}}catch(e){}
+ return defaultTTConfig();
+}
+function saveTTConfig(cfg){try{localStorage.setItem("vts-tt-maker-v1",JSON.stringify(cfg))}catch(e){}}
+function computePeriodTimes(cfg){
+ const toMin=t=>{const[h,m]=String(t||"09:00").split(":").map(Number);return (isNaN(h)?9:h)*60+(isNaN(m)?0:m)};
+ const fmtM=m=>{const hh=Math.floor(m/60)%24,mm=m%60;return String(hh).padStart(2,"0")+":"+String(mm).padStart(2,"0")};
+ let cur=toMin(cfg.startTime);const pLen=Math.max(20,Math.min(90,+cfg.periodMins||40)),lAfter=+cfg.lunchAfter||0,lLen=Math.max(0,+cfg.lunchMins||0);
+ const out=[];
+ for(let p=1;p<=cfg.periodsPerDay;p++){
+  const st=fmtM(cur),en=fmtM(cur+pLen);
+  out.push({period:p,time:`${st}-${en}`});
+  cur+=pLen;
+  if(lAfter>0&&p===lAfter&&lLen>0)cur+=lLen;
+ }
+ return out;
+}
+function isCoreMorningSubj(s){return/math|science|phys|chem|bio|english|grammar|hindi|odia|sanskrit|social|sst|history|geog|econ/i.test(String(s||""))}
+function ttCellKind(subj){
+ const s=String(subj||"").toLowerCase();
+ if(/game|sport|pt\b|p\.t\.|yoga|play|drill|physical/.test(s))return"games";
+ if(/free|library|reading|study|activity|club|hobby|value/.test(s))return"free";
+ return"acad";
+}
+function findTeacherMatch(nameOrId){
+ const q=String(nameOrId||"").trim().toLowerCase();
+ if(!q)return null;
+ return ALLP.find(p=>p.role==="teacher"&&((p.login_id||"").toLowerCase()===q||(p.full_name||"").trim().toLowerCase()===q))||
+  ALLP.find(p=>p.role==="teacher"&&(p.full_name||"").toLowerCase().includes(q))||null;
+}
+function generateSmartTimetable(cfg){
+ const days=cfg.days.length?cfg.days:[...DAYS];
+ const P=Math.max(4,Math.min(10,+cfg.periodsPerDay||7));
+ const times=computePeriodTimes({...cfg,periodsPerDay:P});
+ const timeByP=Object.fromEntries(times.map(x=>[x.period,x.time]));
+ const classes=[...new Set(cfg.matrix.map(r=>r.class_name).filter(Boolean))].sort((a,b)=>CLASSES.indexOf(a)-CLASSES.indexOf(b));
+ if(!classes.length)return{rows:[],unplaced:[],classes:[],times,stats:{totalSlots:0,academic:0,games:0,free:0,teachers:0}};
+
+ const grid={};classes.forEach(c=>{grid[c]={};days.forEach(d=>{grid[c][d]={}})});
+ const teacherBusy={}; // "day|period" -> Set(tKey)
+ const tKeyOf=(tid,tname)=>tid?("id:"+tid):(tname?"name:"+tname.trim().toLowerCase():"");
+ const isBusy=(d,p,tk)=>tk&&teacherBusy[d+"|"+p]?.has(tk);
+ const setBusy=(d,p,tk)=>{if(!tk)return;(teacherBusy[d+"|"+p]??=new Set()).add(tk)};
+ const clrBusy=(d,p,tk)=>{if(tk&&teacherBusy[d+"|"+p])teacherBusy[d+"|"+p].delete(tk)};
+
+ const tLoad={};
+ cfg.matrix.forEach(m=>{const tk=tKeyOf(m.teacher_id,m.teacher_name);if(tk)tLoad[tk]=(tLoad[tk]||0)+Math.max(1,+m.periods||1)});
+ const demands=[];
+ cfg.matrix.forEach(m=>{
+  const cnt=Math.max(1,+m.periods||1),tk=tKeyOf(m.teacher_id,m.teacher_name);
+  for(let i=0;i<cnt;i++)demands.push({class_name:m.class_name,subject:m.subject.trim(),teacher:m.teacher_name.trim(),teacher_id:m.teacher_id||null,tk,need:cnt,load:tLoad[tk]||0,core:isCoreMorningSubj(m.subject)});
+ });
+ // Place most constrained teachers and highest-frequency subjects first
+ demands.sort((a,b)=>b.load-a.load||b.need-a.need||a.class_name.localeCompare(b.class_name));
+
+ const scoreSlot=(cls,d,p,subj,tk,core)=>{
+  let sc=Math.random()*0.4;
+  const dayMap=grid[cls][d];
+  let sameToday=0;
+  for(let k=1;k<=P;k++){if(dayMap[k]&&dayMap[k].subject.toLowerCase()===subj.toLowerCase())sameToday++}
+  sc-=sameToday*120;
+  if((dayMap[p-1]&&dayMap[p-1].subject.toLowerCase()===subj.toLowerCase())||(dayMap[p+1]&&dayMap[p+1].subject.toLowerCase()===subj.toLowerCase()))sc-=260;
+  if(cfg.preferCoreMorning){
+   const split=(+cfg.lunchAfter>0&&+cfg.lunchAfter<P)?+cfg.lunchAfter:Math.ceil(P/2);
+   if(core&&p<=split)sc+=18-(p*1.5);
+   if(!core&&p>split)sc+=8;
+  }
+  if(p===1&&core)sc+=5;
+  // Teacher daily fatigue & consecutive period check
+  if(tk){
+   let tdCnt=0,consec=0;
+   for(let k=1;k<=P;k++){if(isBusy(d,k,tk))tdCnt++}
+   if(isBusy(d,p-1,tk))consec++;if(isBusy(d,p+1,tk))consec++;
+   sc-=tdCnt*4;sc-=consec*6;
+  }
+  return sc;
+ };
+
+ const unplaced=[];
+ for(const item of demands){
+  let best=null,bestSc=-1e9;
+  for(const d of days){
+   for(let p=1;p<=P;p++){
+    if(grid[item.class_name][d][p])continue;
+    if(isBusy(d,p,item.tk))continue;
+    const sc=scoreSlot(item.class_name,d,p,item.subject,item.tk,item.core);
+    if(sc>bestSc){bestSc=sc;best={d,p}}
+   }
+  }
+  if(!best){
+   // 1-hop slot swap repair inside the same class
+   let repaired=false;
+   outer:for(const d2 of days){
+    for(let p2=1;p2<=P;p2++){
+     const cur=grid[item.class_name][d2][p2];
+     if(!cur||cur.kind!=="acad")continue;
+     if(isBusy(d2,p2,item.tk))continue;
+     for(const d3 of days){
+      for(let p3=1;p3<=P;p3++){
+       if(grid[item.class_name][d3][p3])continue;
+       if(isBusy(d3,p3,cur.tk))continue;
+       clrBusy(d2,p2,cur.tk);
+       grid[item.class_name][d3][p3]=cur;
+       setBusy(d3,p3,cur.tk);
+       best={d:d2,p:p2};
+       repaired=true;
+       break outer;
+      }
+     }
+    }
+   }
+   if(!repaired){unplaced.push(item);continue}
+  }
+  grid[item.class_name][best.d][best.p]={class_name:item.class_name,day:best.d,period:best.p,time:timeByP[best.p],subject:item.subject,teacher:item.teacher,teacher_id:item.teacher_id,tk:item.tk,kind:"acad"};
+  setBusy(best.d,best.p,item.tk);
+ }
+
+ // Place Games / Sports periods (spread across days, preferring later periods)
+ const gWant=Math.max(0,+cfg.gamesPerWeek||0),gSubj=(cfg.gamesLabel||"Games & Sports").trim(),gTeach=(cfg.gamesTeacher||"Sports Coach").trim(),gMatch=findTeacherMatch(gTeach),gTk=tKeyOf(gMatch?.id,gTeach);
+ let gPlaced=0;
+ if(gWant>0){
+  classes.forEach((cls,ci)=>{
+   let left=gWant;
+   const prefDays=days.slice().sort((_,__)=>Math.random()-0.5);
+   // First pass: max 1 games period per day, afternoon preferred, check coach availability
+   for(const d of prefDays){
+    if(left<=0)break;
+    const hasG=Object.values(grid[cls][d]).some(x=>x.kind==="games");
+    if(hasG)continue;
+    let bestP=null,bestS=-1e9;
+    for(let p=P;p>=1;p--){
+     if(grid[cls][d][p])continue;
+     let sc=p*8+(p>1?15:0)-((isBusy(d,p,gTk))?80:0);
+     if(sc>bestS){bestS=sc;bestP=p}
+    }
+    if(bestP!==null){
+     grid[cls][d][bestP]={class_name:cls,day:d,period:bestP,time:timeByP[bestP],subject:gSubj,teacher:gMatch?.full_name||gTeach,teacher_id:null,tk:gTk,kind:"games"};
+     setBusy(d,bestP,gTk);left--;gPlaced++;
+    }
+   }
+   // Second pass if more needed
+   for(const d of days){
+    for(let p=P;p>=1&&left>0;p--){
+     if(!grid[cls][d][p]){
+      grid[cls][d][p]={class_name:cls,day:d,period:p,time:timeByP[p],subject:gSubj,teacher:gMatch?.full_name||gTeach,teacher_id:null,tk:gTk,kind:"games"};
+      left--;gPlaced++;
+     }
+    }
+   }
+  });
+ }
+
+ // Place Free / Library periods (+ fill remaining slots if enabled)
+ const fSubj=(cfg.freeLabel||"Free / Library").trim();
+ let fPlaced=0;
+ classes.forEach(cls=>{
+  const ctRow=cfg.matrix.find(m=>m.class_name===cls);
+  const mentorName=(cfg.ctByClass&&cfg.ctByClass[cls])||ctRow?.teacher_name||"Duty Teacher";
+  let emptyList=[];
+  days.forEach(d=>{for(let p=1;p<=P;p++)if(!grid[cls][d][p])emptyList.push({d,p})});
+  const targetF=cfg.fillRestWithFree?emptyList.length:Math.min(emptyList.length,Math.max(0,+cfg.freePerWeek||0));
+  // Prefer later slots / distinct days first
+  emptyList.sort((a,b)=>{
+   const fa=Object.values(grid[cls][a.d]).filter(x=>x.kind==="free").length;
+   const fb=Object.values(grid[cls][b.d]).filter(x=>x.kind==="free").length;
+   return fa-fb||b.p-a.p;
+  });
+  for(let i=0;i<targetF;i++){
+   const {d,p}=emptyList[i];
+   grid[cls][d][p]={class_name:cls,day:d,period:p,time:timeByP[p],subject:fSubj,teacher:mentorName,teacher_id:null,tk:"",kind:"free"};
+   fPlaced++;
+  }
+ });
+
+ const rows=[];
+ classes.forEach(c=>days.forEach(d=>{for(let p=1;p<=P;p++){if(grid[c][d][p])rows.push(grid[c][d][p])}}));
+ return{
+  rows,unplaced,classes,times,
+  stats:{
+   totalSlots:classes.length*days.length*P,
+   academic:rows.filter(r=>r.kind==="acad").length,
+   games:gPlaced,
+   free:fPlaced,
+   teachers:new Set(rows.map(r=>r.teacher).filter(Boolean)).size
+  }
+ };
+}
+
+function renderTTGridHTML(list,clsName,opts={}){
+ const days=DAYS.filter(d=>list.some(r=>r.day===d));
+ const useDays=days.length?days:DAYS;
+ const maxP=Math.max(1,...list.map(r=>+r.period||1));
+ const timeMap={};
+ list.forEach(r=>{if(r.period&&r.time&&!timeMap[r.period])timeMap[r.period]=r.time});
+ const todayName=DAYS[(new Date().getDay()+6)%7]||"";
+ const lunchAfter=opts.lunchAfter||0;
+ const colHdr=[];
+ for(let p=1;p<=maxP;p++){
+  colHdr.push(`<th>P${p}${timeMap[p]?`<br><small style="font-weight:500;color:#64748b">${esc(timeMap[p])}</small>`:""}</th>`);
+  if(lunchAfter===p)colHdr.push(`<th>Break</th>`);
+ }
+ const body=useDays.map(d=>{
+  const byP=Object.fromEntries(list.filter(r=>r.day===d).map(r=>[+r.period,r]));
+  const tds=[];
+  for(let p=1;p<=maxP;p++){
+   const r=byP[p];
+   if(r){
+    const kd=ttCellKind(r.subject);
+    const cellAttr=opts.editable?`data-ttedit="${esc(clsName)}|${esc(d)}|${p}" style="cursor:pointer" title="Tap to edit period"`:"";
+    tds.push(`<td class="tt-cell ${kd}" ${cellAttr}><span class="tt-subj">${esc(r.subject)}</span>${r.teacher?`<span class="tt-tchr">${esc(r.teacher)}</span>`:""}${opts.showDel&&mayDel(r)?` <button type="button" class="btn small danger" style="padding:2px 6px;min-height:22px;font-size:10px;margin-top:4px" data-ttdel="${r.id}">×</button>`:""}</td>`);
+   }else{
+    const cellAttr=opts.editable?`data-ttedit="${esc(clsName)}|${esc(d)}|${p}" style="cursor:pointer" title="Tap to assign"`:"";
+    tds.push(`<td class="tt-cell" ${cellAttr}><small class="mini">—</small></td>`);
+   }
+   if(lunchAfter===p)tds.push(`<td class="tt-cell lunch">Lunch</td>`);
+  }
+  return `<tr class="${d===todayName?"tt-today":""}"><td class="tt-day">${esc(d.slice(0,3))}${d===todayName?'<br><span class="badge" style="font-size:10px;padding:1px 6px">Today</span>':""}</td>${tds.join("")}</tr>`;
+ }).join("");
+ return `<div class="tt-wrap"><table class="tt-tbl"><thead><tr><th>Day</th>${colHdr.join("")}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+async function timetableUI(el){
+ ctx(el);
+ el.innerHTML='<p class="mini">Loading timetable…</p>';
+ const[res,asgAllRes]=await Promise.all([
+  cachedFetch("tab_timetable",()=>sb.from("timetable").select("*").order("period",{ascending:true})),
+  mgr?sb.from("teacher_assignments").select("*"):Promise.resolve({data:[]})
+ ]);
+ if(res.err&&!res.data){el.innerHTML=`<div class="msg error">${esc(res.err.message||"Could not load timetable")}</div>`;return}
+ const ctByClass={};
+ (asgAllRes.data||[]).filter(a=>a.is_class_teacher).forEach(a=>{
+  const t=ALLP.find(p=>p.id===a.teacher_id);
+  if(t&&!ctByClass[a.class_name])ctByClass[a.class_name]=t.full_name;
+ });
+ const allRows=res.data||[];
+ const canEditOne=!res.offline&&(mgr||(isT&&ctCls.length>0));
+ const allowedCls=mgr?CLASSES:(isT?ctCls:[me.class_name].filter(Boolean));
+ const availCls=[...new Set([...allRows.map(r=>r.class_name),...allowedCls])].filter(Boolean).sort((a,b)=>CLASSES.indexOf(a)-CLASSES.indexOf(b));
+ const mode=mgr?(el.dataset.mode||(allRows.length?"view":"maker")):"view";
+ el.dataset.mode=mode;
+
+ if(!mgr){
+  const showCls=availCls.includes(el.dataset.cls)?el.dataset.cls:(me.class_name||availCls[0]||"");
+  el.dataset.cls=showCls;
+  const clsRows=allRows.filter(r=>r.class_name===showCls);
+  const clsTabs=availCls.length>1?`<div class="tt-tabs">${availCls.map(c=>`<button type="button" class="btn small ${c===showCls?"":"ghost"}" data-ttcls="${esc(c)}">${esc(c)}</button>`).join("")}</div>`:"";
+  const addSingle=canEditOne?`<details class="addbox"><summary>+ Add single period</summary><div class="card"><div class="row2"><label>Class<select id="ts_cl">${allowedCls.map(c=>`<option ${c===showCls?"selected":""}>${esc(c)}</option>`).join("")}</select></label><label>Day<select id="ts_dy">${DAYS.map(d=>`<option>${d}</option>`).join("")}</select></label></div><div class="row2"><label>Period No.<input id="ts_pr" type="number" min="1" max="12" value="1"></label><label>Time<input id="ts_tm" placeholder="e.g. 09:00-09:40"></label></div><div class="row2"><label>Subject<input id="ts_sj" placeholder="e.g. Mathematics or Games & Sports"></label><label>Teacher Name<input id="ts_tr" list="ts_tl" placeholder="Type or choose teacher"><datalist id="ts_tl">${ALLP.filter(x=>x.role==="teacher").map(t=>`<option value="${esc(t.full_name)}">`).join("")}</datalist></label></div><button type="button" class="btn" id="ts_sv">Save period</button><div class="msg" id="ts_m"></div></div></details>`:"";
+  const gridCard=clsRows.length?`<div class="card" id="ttPrintBox"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><h2 style="margin:0">${esc(showCls)} Timetable</h2><button type="button" class="btn small ghost" data-print="ttPrintBox">Print / PDF</button></div>${renderTTGridHTML(clsRows,showCls,{showDel:true})}<div class="cal-legend" style="margin-top:10px"><span><i class="cal-dot" style="background:#eef2ff;border:1px solid #c7d2fe"></i>Academic</span><span><i class="cal-dot" style="background:#ecfdf5;border:1px solid #6ee7b7"></i>Games / Sports</span><span><i class="cal-dot" style="background:#fefce8;border:1px solid #fde047"></i>Free / Library</span></div></div>`:`<div class="card"><p class="mini">No timetable published for ${esc(showCls||"your class")} yet.</p></div>`;
+  el.innerHTML=(res.offline&&res.ts?offlineBar(res.ts):"")+clsTabs+addSingle+gridCard;
+  el.querySelectorAll("[data-ttcls]").forEach(b=>b.onclick=()=>{el.dataset.cls=b.dataset.ttcls;pushSubRoute(el.dataset.cls,"view");timetableUI(el)});
+  el.querySelectorAll("[data-ttdel]").forEach(b=>b.onclick=async()=>{if(!confirm("Remove this period?"))return;await sb.from("timetable").delete().eq("id",b.dataset.ttdel);timetableUI(el)});
+  if(el.querySelector("#ts_sv"))el.querySelector("#ts_sv").onclick=async()=>{
+   const m=el.querySelector("#ts_m"),cl=el.querySelector("#ts_cl").value,dy=el.querySelector("#ts_dy").value,pr=+el.querySelector("#ts_pr").value||1,tm=el.querySelector("#ts_tm").value.trim()||null,sj=el.querySelector("#ts_sj").value.trim(),tr=el.querySelector("#ts_tr").value.trim()||null;
+   if(!sj){m.className="msg error";m.textContent="Enter a subject.";return}
+   const match=findTeacherMatch(tr);
+   const{error}=await sb.from("timetable").insert({class_name:cl,day:dy,period:pr,time:tm,subject:sj,teacher:match?.full_name||tr,teacher_id:match?.id||null});
+   m.className=error?"msg error":"msg ok";m.textContent=error?error.message:"Saved.";if(!error){toast("Period added");timetableUI(el)}
+  };
+  return;
+ }
+
+ // Manager (Principal / Developer / Admin) view with View + Smart Timetable Maker
+ const modeTabs=`<div class="tt-tabs"><button type="button" class="btn small ${mode==="view"?"":"ghost"}" data-ttmode="view">Live Timetables (${allRows.length})</button><button type="button" class="btn small ${mode==="maker"?"":"ghost"}" data-ttmode="maker">✨ Smart Timetable Maker</button></div>`;
+ if(mode==="view"){
+  const showCls=availCls.includes(el.dataset.cls)?el.dataset.cls:(availCls[0]||"Class 1");
+  el.dataset.cls=showCls;
+  const clsRows=allRows.filter(r=>r.class_name===showCls);
+  const allGridPrint=availCls.filter(c=>allRows.some(r=>r.class_name===c)).map(c=>`<h3 style="margin:14px 0 6px">${esc(c)}</h3>${renderTTGridHTML(allRows.filter(r=>r.class_name===c),c,{showDel:false})}`).join("");
+  el.innerHTML=modeTabs+`<div class="card"><div class="row2"><label>Class<select id="tv_cls">${availCls.map(c=>`<option ${c===showCls?"selected":""}>${esc(c)}</option>`).join("")}</select></label><div style="display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap;padding-bottom:6px"><button type="button" class="btn small ghost" data-print="tv_one">Print ${esc(showCls)}</button>${allRows.length?`<button type="button" class="btn small ghost" id="tv_prall">Print All Classes</button> <button type="button" class="btn small danger" id="tv_clr">Clear ${esc(showCls)}</button>`:""}</div></div><div id="tv_one">${clsRows.length?renderTTGridHTML(clsRows,showCls,{showDel:true}):'<p class="mini">No timetable yet for this class. Switch to <b>✨ Smart Timetable Maker</b> to auto-generate weekly timetables for all classes.</p>'}</div><div id="tv_all" hidden>${allGridPrint}</div></div><details class="addbox"><summary>+ Add single period manually</summary><div class="card"><div class="row2"><label>Class<select id="ts_cl">${CLASSES.map(c=>`<option ${c===showCls?"selected":""}>${esc(c)}</option>`).join("")}</select></label><label>Day<select id="ts_dy">${DAYS.map(d=>`<option>${d}</option>`).join("")}</select></label></div><div class="row2"><label>Period No.<input id="ts_pr" type="number" min="1" max="12" value="1"></label><label>Time<input id="ts_tm" placeholder="e.g. 09:00-09:40"></label></div><div class="row2"><label>Subject<input id="ts_sj" placeholder="e.g. Mathematics"></label><label>Teacher Name<input id="ts_tr" list="ts_tl" placeholder="Teacher name"><datalist id="ts_tl">${ALLP.filter(x=>x.role==="teacher").map(t=>`<option value="${esc(t.full_name)}">`).join("")}</datalist></label></div><button type="button" class="btn" id="ts_sv">Save period</button><div class="msg" id="ts_m"></div></div></details>`;
+  el.querySelectorAll("[data-ttmode]").forEach(b=>b.onclick=()=>{el.dataset.mode=b.dataset.ttmode;pushSubRoute(el.dataset.cls||"all",el.dataset.mode);timetableUI(el)});
+  el.querySelector("#tv_cls").onchange=e=>{el.dataset.cls=e.target.value;pushSubRoute(el.dataset.cls,"view");timetableUI(el)};
+  if(el.querySelector("#tv_prall"))el.querySelector("#tv_prall").onclick=()=>prn(el.querySelector("#tv_all").innerHTML);
+  if(el.querySelector("#tv_clr"))el.querySelector("#tv_clr").onclick=async()=>{if(!confirm(`Clear all timetable periods for ${showCls}?`))return;await sb.from("timetable").delete().eq("class_name",showCls);toast("Cleared");timetableUI(el)};
+  el.querySelectorAll("[data-ttdel]").forEach(b=>b.onclick=async()=>{if(!confirm("Remove this period?"))return;await sb.from("timetable").delete().eq("id",b.dataset.ttdel);timetableUI(el)});
+  el.querySelector("#ts_sv").onclick=async()=>{
+   const m=el.querySelector("#ts_m"),cl=el.querySelector("#ts_cl").value,dy=el.querySelector("#ts_dy").value,pr=+el.querySelector("#ts_pr").value||1,tm=el.querySelector("#ts_tm").value.trim()||null,sj=el.querySelector("#ts_sj").value.trim(),tr=el.querySelector("#ts_tr").value.trim()||null;
+   if(!sj){m.className="msg error";m.textContent="Enter a subject.";return}
+   const match=findTeacherMatch(tr);
+   const{error}=await sb.from("timetable").insert({class_name:cl,day:dy,period:pr,time:tm,subject:sj,teacher:match?.full_name||tr,teacher_id:match?.id||null});
+   m.className=error?"msg error":"msg ok";m.textContent=error?error.message:"Saved.";if(!error){toast("Saved");timetableUI(el)}
+  };
+  return;
+ }
+
+ // Smart Timetable Maker UI
+ const cfg=loadTTConfig();
+ const tchList=ALLP.filter(x=>x.role==="teacher");
+ let genOut=el._ttPreview||null;
+
+ const drawMaker=()=>{
+  const uniqTeachers=new Set(cfg.matrix.map(r=>r.teacher_name.trim().toLowerCase()).filter(Boolean)).size;
+  const byCls={};cfg.matrix.forEach((r,idx)=>{(byCls[r.class_name]??=[]).push({...r,idx})});
+  const weeklyCap=(cfg.days.length||6)*(+cfg.periodsPerDay||7);
+  const matrixCards=Object.keys(byCls).sort((a,b)=>CLASSES.indexOf(a)-CLASSES.indexOf(b)).map(c=>{
+   const list=byCls[c],sum=list.reduce((s,x)=>s+(+x.periods||0),0),rem=weeklyCap-sum;
+   return `<div class="tt-mcard"><div class="att-row-top"><b>${esc(c)}</b><span class="badge ${rem<0?"r":rem===0?"g":""}">${sum}/${weeklyCap} acad. periods${rem>0?` · ${rem} for Games/Free`:rem<0?" · Over limit!":""}</span></div>${list.map(r=>`<div class="tt-mrow"><div><b>${esc(r.subject)}</b> · <small class="mini">${esc(r.teacher_name)}${r.teacher_id?" ✓":""}</small></div><div style="display:flex;align-items:center;gap:6px"><input type="number" min="1" max="15" value="${r.periods}" data-mper="${r.idx}" style="width:62px;padding:4px 6px;margin:0"><button type="button" class="btn small danger" data-mdel="${r.idx}">×</button></div></div>`).join("")}</div>`;
+  }).join("")||'<p class="mini">No teacher-subject mappings added yet. Load from saved teachers, upload a CSV, or add rows below.</p>';
+
+  let previewHTML="";
+  if(genOut&&genOut.rows.length){
+   const pCls=genOut.classes.includes(el._ttPCls)?el._ttPCls:genOut.classes[0];
+   el._ttPCls=pCls;
+   const cRows=genOut.rows.filter(r=>r.class_name===pCls);
+   // Teacher load audit
+   const tMap={};
+   genOut.rows.forEach(r=>{
+    if(!r.teacher)return;
+    const cur=tMap[r.teacher]||(tMap[r.teacher]={name:r.teacher,acad:0,other:0,classes:new Set()});
+    if(r.kind==="acad")cur.acad++;else cur.other++;
+    cur.classes.add(r.class_name);
+   });
+   const tLoadRows=Object.values(tMap).sort((a,b)=>(b.acad+b.other)-(a.acad+a.other)).map(t=>`<tr><td><b>${esc(t.name)}</b></td><td>${t.acad}</td><td>${t.other}</td><td>${[...t.classes].sort((a,b)=>CLASSES.indexOf(a)-CLASSES.indexOf(b)).join(", ")}</td></tr>`).join("");
+   const allPrint=genOut.classes.map(c=>`<h3 style="margin:14px 0 6px">${esc(c)}</h3>${renderTTGridHTML(genOut.rows.filter(r=>r.class_name===c),c,{lunchAfter:+cfg.lunchAfter||0})}`).join("");
+   const warnBox=genOut.unplaced.length?`<div class="msg error" style="margin-bottom:10px">${genOut.unplaced.length} period(s) could not be scheduled without a teacher clash: ${genOut.unplaced.slice(0,5).map(u=>`${u.class_name} ${u.subject} (${u.teacher})`).join("; ")}${genOut.unplaced.length>5?"…":""}. Try freeing slots or adjusting weekly counts.</div>`:"";
+   previewHTML=`<div class="card" id="ttGenPrev"><h2>3. Generated Timetable Preview</h2><div class="fee-kpis"><div class="fee-kpi"><b>${genOut.classes.length}</b><small>Classes</small></div><div class="fee-kpi"><b>${genOut.stats.academic}</b><small>Academic periods</small></div><div class="fee-kpi"><b>${genOut.stats.games}</b><small>Games / Sports</small></div><div class="fee-kpi"><b>${genOut.stats.free}</b><small>Free / Library</small></div></div>${warnBox}<label>Preview class (tap any cell in grid to edit)<select id="tt_pcls">${genOut.classes.map(c=>`<option ${c===pCls?"selected":""}>${esc(c)}</option>`).join("")}</select></label><div id="tt_pgrid">${renderTTGridHTML(cRows,pCls,{editable:true,lunchAfter:+cfg.lunchAfter||0})}</div><div id="tt_allpr" hidden>${allPrint}</div><details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;color:var(--navy)">Teacher Workload &amp; Clash Check (0 Clashes)</summary><div style="overflow-x:auto;margin-top:8px"><table><tr><th>Teacher</th><th>Academic</th><th>Games/Duty</th><th>Classes</th></tr>${tLoadRows}</table></div></details><label style="display:flex;align-items:center;gap:8px;font-weight:500;margin-top:12px"><input type="checkbox" id="tt_notify" checked> Post a school notice &amp; send push notification that the new timetable is live</label><div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button type="button" class="btn ok" id="tt_pub">Publish Timetable to All Students &amp; Teachers</button><button type="button" class="btn ghost" id="tt_prprev">Print All Generated Timetables</button><button type="button" class="btn ghost" id="tt_regen">Shuffle / Re-generate</button></div><div class="msg" id="tt_pubm"></div></div>`;
+  }
+
+  el.innerHTML=modeTabs+`<div class="card"><h2>1. Upload Teachers, Subjects &amp; Classes</h2><p class="mini">Configured: <b>${uniqTeachers}</b> teacher(s) · <b>${cfg.matrix.length}</b> subject allocation(s) across <b>${Object.keys(byCls).length}</b> class(es).</p><div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0"><button type="button" class="btn small" id="tt_loadt">Auto-Load Saved Teachers</button><button type="button" class="btn small ghost" id="tt_tpl">Download Sample CSV</button>${cfg.matrix.length?`<button type="button" class="btn small danger" id="tt_clrm">Clear Matrix</button>`:""}</div><details class="addbox"><summary>+ Upload CSV / Paste Teacher-Class-Subject List</summary><div class="card"><p class="mini">One line per assignment: <code>Teacher Name (or Login ID), Class, Subject, Periods/Week</code><br>Example: <code>Mrs. S. Panda, Class 5, Mathematics, 6</code></p><label>Choose CSV file (optional)<input type="file" id="tt_csvf" accept=".csv,text/csv,text/plain"></label><label>Or paste lines<textarea id="tt_csvt" rows="5" placeholder="Mrs. S. Panda, Class 5, Mathematics, 6&#10;Mr. R. Das, Class 5, English, 6&#10;Mrs. S. Panda, Class 6, Mathematics, 6"></textarea></label><div style="display:flex;flex-wrap:wrap;gap:8px"><button type="button" class="btn small" id="tt_imp">Add to Matrix</button><button type="button" class="btn small ghost" id="tt_imprep">Replace Matrix</button></div><div class="msg" id="tt_impm"></div></div></details><div style="border-top:1px solid var(--line);padding-top:10px;margin-top:8px"><div class="row2"><label>Teacher Name<input id="mm_t" list="mm_tl" placeholder="Type or select teacher"><datalist id="mm_tl">${tchList.map(t=>`<option value="${esc(t.full_name)}">`).join("")}</datalist></label><label>Class<select id="mm_c">${CLASSES.map(c=>`<option>${esc(c)}</option>`).join("")}</select></label></div><div class="row2"><label>Subject<input id="mm_s" placeholder="e.g. Science, Math, English"></label><label>Periods per week<input id="mm_p" type="number" min="1" max="15" value="5"></label></div><button type="button" class="btn small" id="mm_add">+ Add Assignment</button><div class="msg" id="mm_msg"></div></div><div style="margin-top:12px">${matrixCards}</div></div><div class="card"><h2>2. School Schedule &amp; Games / Free Periods</h2><label>Working Days</label><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px">${DAYS.map(d=>`<label style="display:inline-flex;align-items:center;gap:5px;margin:0;background:#f8fafc;padding:4px 9px;border-radius:8px;border:1px solid var(--line);font-weight:500"><input type="checkbox" class="tt_daychk" value="${d}" ${cfg.days.includes(d)?"checked":""}> ${d.slice(0,3)}</label>`).join("")}</div><div class="row2"><label>Periods per day<input id="tt_ppd" type="number" min="4" max="10" value="${cfg.periodsPerDay}"></label><label>First period starts<input id="tt_st" type="time" value="${esc(cfg.startTime)}"></label></div><div class="row2"><label>Each period duration (mins)<input id="tt_pm" type="number" min="20" max="90" value="${cfg.periodMins}"></label><label>Lunch break after period (0 = none)<input id="tt_la" type="number" min="0" max="8" value="${cfg.lunchAfter}"></label></div><div class="row2"><label>Games / Sports per week (per class)<input id="tt_gp" type="number" min="0" max="6" value="${cfg.gamesPerWeek}"></label><label>Games / Sports Teacher<input id="tt_gt" list="mm_tl" value="${esc(cfg.gamesTeacher)}"></label></div><div class="row2"><label>Free / Library label<input id="tt_fl" value="${esc(cfg.freeLabel)}"></label><label>Free / Library periods (if not filling all)<input id="tt_fp" type="number" min="0" max="10" value="${cfg.freePerWeek}"></label></div><label style="display:flex;align-items:center;gap:8px;font-weight:500"><input type="checkbox" id="tt_fillf" ${cfg.fillRestWithFree?"checked":""}> Fill remaining empty periods in each class cleanly with Free / Library periods</label><label style="display:flex;align-items:center;gap:8px;font-weight:500"><input type="checkbox" id="tt_core" ${cfg.preferCoreMorning?"checked":""}> Schedule core academic subjects (Math, English, Science) in morning slots</label><button type="button" class="btn" id="tt_gen" style="margin-top:8px">✨ Generate Weekly Timetable</button><div class="msg" id="tt_gm"></div></div>`+previewHTML;
+
+  el.querySelectorAll("[data-ttmode]").forEach(b=>b.onclick=()=>{el.dataset.mode=b.dataset.ttmode;pushSubRoute(el.dataset.cls||"all",el.dataset.mode);timetableUI(el)});
+  const syncCfgFromInputs=()=>{
+   const ds=[...el.querySelectorAll(".tt_daychk:checked")].map(x=>x.value);
+   cfg.days=ds.length?ds:[...DAYS];
+   cfg.periodsPerDay=Math.max(4,Math.min(10,+el.querySelector("#tt_ppd").value||7));
+   cfg.startTime=el.querySelector("#tt_st").value||"09:00";
+   cfg.periodMins=Math.max(20,Math.min(90,+el.querySelector("#tt_pm").value||40));
+   cfg.lunchAfter=Math.max(0,Math.min(8,+el.querySelector("#tt_la").value||0));
+   cfg.gamesPerWeek=Math.max(0,Math.min(6,+el.querySelector("#tt_gp").value||0));
+   cfg.gamesTeacher=el.querySelector("#tt_gt").value.trim()||"Sports Coach";
+   cfg.freeLabel=el.querySelector("#tt_fl").value.trim()||"Free / Library";
+   cfg.freePerWeek=Math.max(0,Math.min(10,+el.querySelector("#tt_fp").value||0));
+   cfg.fillRestWithFree=!!el.querySelector("#tt_fillf").checked;
+   cfg.preferCoreMorning=!!el.querySelector("#tt_core").checked;
+   saveTTConfig(cfg);
+  };
+
+  el.querySelector("#tt_tpl").onclick=()=>{
+   const csv="teacher,class,subject,periods_per_week\nMrs. S. Panda,Class 5,Mathematics,6\nMr. R. Das,Class 5,English,6\nMrs. P. Mohanty,Class 5,Science,5\nMr. A. Sahoo,Class 5,Social Studies,5\nMrs. K. Swain,Class 5,Odia,4\nMr. B. Nayak,Class 5,Hindi,4\nMr. D. Jena,Class 5,Computer,3\n";
+   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="timetable-teachers-template.csv";a.click();
+  };
+  el.querySelector("#tt_loadt").onclick=async()=>{
+   const{data,error}=await sb.from("teacher_assignments").select("*");
+   if(error){alert(error.message);return}
+   const rowsA=data||[];
+   if(!rowsA.length){toast("No saved assignments found in Teachers module");return}
+   const added=[];
+   rowsA.forEach(a=>{
+    const t=ALLP.find(x=>x.id===a.teacher_id);
+    if(!t||!a.class_name)return;
+    const sj=a.subject||(a.is_class_teacher?"Class Teacher Period":"General");
+    if(!cfg.matrix.some(m=>m.class_name===a.class_name&&m.subject.toLowerCase()===sj.toLowerCase()&&m.teacher_name.toLowerCase()===t.full_name.toLowerCase())){
+     added.push({teacher_id:t.id,teacher_name:t.full_name,class_name:a.class_name,subject:sj,periods:a.is_class_teacher?4:5});
+    }
+   });
+   cfg.matrix.push(...added);saveTTConfig(cfg);toast(`Loaded ${added.length} assignment(s)`);drawMaker();
+  };
+  if(el.querySelector("#tt_clrm"))el.querySelector("#tt_clrm").onclick=()=>{if(!confirm("Clear all teacher-subject entries?"))return;cfg.matrix=[];genOut=null;el._ttPreview=null;saveTTConfig(cfg);drawMaker()};
+  if(el.querySelector("#tt_csvf"))el.querySelector("#tt_csvf").onchange=async e=>{const f=e.target.files[0];if(f)el.querySelector("#tt_csvt").value=await f.text()};
+  const parseAndImport=replace=>{
+   const raw=el.querySelector("#tt_csvt").value.trim(),im=el.querySelector("#tt_impm");
+   if(!raw){im.className="msg error";im.textContent="Upload a CSV or paste lines first.";return}
+   const lines=raw.split(/\r?\n/).map(l=>l.trim()).filter(Boolean),parsed=[],errs=[];
+   lines.forEach((ln,idx)=>{
+    const cols=ln.split(",").map(x=>x.trim().replace(/^["']|["']$/g,""));
+    if(idx===0&&/teacher/i.test(cols[0])&&/class/i.test(cols[1]||""))return;
+    const tn=cols[0],cl=normClass(cols[1]||""),sj=cols[2],pr=Math.max(1,Math.min(15,parseInt(cols[3]||"5",10)||5));
+    if(!tn){errs.push(`Line ${idx+1}: missing teacher`);return}
+    if(!cl){errs.push(`Line ${idx+1}: class "${cols[1]||""}" not recognised`);return}
+    if(!sj){errs.push(`Line ${idx+1}: missing subject`);return}
+    const match=findTeacherMatch(tn);
+    parsed.push({teacher_id:match?.id||null,teacher_name:match?.full_name||tn,class_name:cl,subject:sj,periods:pr});
+   });
+   if(errs.length||!parsed.length){im.className="msg error";im.textContent=errs.length?errs.slice(0,4).join(" | "):"No valid lines found.";return}
+   cfg.matrix=replace?parsed:[...cfg.matrix,...parsed];
+   saveTTConfig(cfg);toast(`Imported ${parsed.length} rows`);drawMaker();
+  };
+  el.querySelector("#tt_imp").onclick=()=>parseAndImport(false);
+  el.querySelector("#tt_imprep").onclick=()=>parseAndImport(true);
+  el.querySelector("#mm_add").onclick=()=>{
+   const t=el.querySelector("#mm_t").value.trim(),c=el.querySelector("#mm_c").value,s=el.querySelector("#mm_s").value.trim(),p=Math.max(1,Math.min(15,+el.querySelector("#mm_p").value||5)),mm=el.querySelector("#mm_msg");
+   if(!t||!s){mm.className="msg error";mm.textContent="Enter teacher name and subject.";return}
+   const match=findTeacherMatch(t);
+   cfg.matrix.push({teacher_id:match?.id||null,teacher_name:match?.full_name||t,class_name:c,subject:s,periods:p});
+   saveTTConfig(cfg);toast("Added");drawMaker();
+  };
+  el.querySelectorAll("[data-mper]").forEach(inp=>inp.onchange=()=>{
+   const i=+inp.dataset.mper;if(cfg.matrix[i]){cfg.matrix[i].periods=Math.max(1,Math.min(15,+inp.value||1));saveTTConfig(cfg);drawMaker()}
+  });
+  el.querySelectorAll("[data-mdel]").forEach(b=>b.onclick=()=>{cfg.matrix.splice(+b.dataset.mdel,1);saveTTConfig(cfg);drawMaker()});
+  el.querySelector("#tt_gen").onclick=()=>{
+   syncCfgFromInputs();
+   cfg.ctByClass=ctByClass;
+   const gm=el.querySelector("#tt_gm");
+   if(!cfg.matrix.length){gm.className="msg error";gm.textContent="Add at least one teacher-class-subject entry above first.";return}
+   genOut=generateSmartTimetable(cfg);
+   el._ttPreview=genOut;
+   drawMaker();
+   const prev=el.querySelector("#ttGenPrev");if(prev)prev.scrollIntoView({behavior:"smooth",block:"start"});
+  };
+  if(el.querySelector("#tt_pcls"))el.querySelector("#tt_pcls").onchange=e=>{el._ttPCls=e.target.value;drawMaker()};
+  if(el.querySelector("#tt_regen"))el.querySelector("#tt_regen").onclick=()=>{syncCfgFromInputs();cfg.ctByClass=ctByClass;genOut=generateSmartTimetable(cfg);el._ttPreview=genOut;drawMaker()};
+  if(el.querySelector("#tt_prprev"))el.querySelector("#tt_prprev").onclick=()=>prn(el.querySelector("#tt_allpr").innerHTML);
+  el.querySelectorAll("[data-ttedit]").forEach(td=>td.onclick=()=>{
+   const[c,d,pStr]=td.dataset.ttedit.split("|"),p=+pStr;
+   const idx=genOut.rows.findIndex(r=>r.class_name===c&&r.day===d&&+r.period===p);
+   const cur=idx>=0?genOut.rows[idx]:null;
+   const ns=prompt(`Subject for ${c} (${d} P${p}):`,cur?cur.subject:"");if(ns===null)return;
+   if(!ns.trim()){if(idx>=0)genOut.rows.splice(idx,1);drawMaker();return}
+   const nt=prompt(`Teacher for ${ns.trim()}:`,cur?cur.teacher:"");if(nt===null)return;
+   const match=findTeacherMatch(nt.trim());
+   const tRow=genOut.times.find(x=>x.period===p);
+   const item={class_name:c,day:d,period:p,time:tRow?tRow.time:("P"+p),subject:ns.trim(),teacher:match?.full_name||nt.trim()||null,teacher_id:match?.id||null,kind:ttCellKind(ns.trim())};
+   if(idx>=0)genOut.rows[idx]=item;else genOut.rows.push(item);
+   drawMaker();
+  });
+  if(el.querySelector("#tt_pub"))el.querySelector("#tt_pub").onclick=async()=>{
+   if(!genOut||!genOut.rows.length)return;
+   if(!confirm(`Publish ${genOut.rows.length} timetable periods across ${genOut.classes.length} class(es)? This replaces the current timetable for those classes.`))return;
+   const pm=el.querySelector("#tt_pubm"),pb=el.querySelector("#tt_pub");
+   pb.disabled=true;pm.className="msg";pm.textContent="Publishing timetable…";
+   try{
+    const delRes=await sb.from("timetable").delete().in("class_name",genOut.classes);
+    if(delRes.error)throw delRes.error;
+    const payload=genOut.rows.map(r=>({class_name:r.class_name,day:r.day,period:r.period,time:r.time||null,subject:r.subject,teacher:r.teacher||null,teacher_id:r.teacher_id||null}));
+    for(let i=0;i<payload.length;i+=200){
+     const ins=await sb.from("timetable").insert(payload.slice(i,i+200));
+     if(ins.error)throw ins.error;
+    }
+    if(el.querySelector("#tt_notify")?.checked){
+     await sb.from("notices").insert({title:"New Weekly Timetable Published",body:`Updated class timetables for ${genOut.classes.join(", ")} are now live in the Timetable section.`,audience:"all",author_name:me.full_name||"Principal"});
+    }
+    logAudit("publish_timetable",genOut.classes.join(", "),`${payload.length} periods`);
+    pb.disabled=false;pm.className="msg ok";pm.textContent=`Published ${payload.length} periods for ${genOut.classes.length} class(es)!`;
+    toast("Timetable published");
+   }catch(err){
+    pb.disabled=false;pm.className="msg error";pm.textContent=err.message||"Failed to publish timetable.";
+   }
+  };
+ };
+ drawMaker();
 }
 })();

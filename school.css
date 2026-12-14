@@ -362,4 +362,24 @@ html.member .back-to-top{display:none!important}
 .fee-legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-bottom:8px}
 .fee-pills{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 
+/* Smart Timetable Grid & Maker */
+.tt-tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
+.tt-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:8px}
+.tt-tbl{width:100%;min-width:620px;border-collapse:separate;border-spacing:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;font-size:12.5px}
+.tt-tbl th,.tt-tbl td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:7px 8px;vertical-align:top;text-align:left}
+.tt-tbl th{background:#eef2ff;color:var(--navy);font-weight:700;text-align:center;white-space:nowrap}
+.tt-tbl tr:last-child td{border-bottom:0}
+.tt-tbl td:last-child,.tt-tbl th:last-child{border-right:0}
+.tt-day{background:#f8fafc;font-weight:700;color:var(--navy);white-space:nowrap}
+.tt-today .tt-day{background:#dbeafe;color:#1d4ed8}
+.tt-cell{min-width:96px;border-radius:8px}
+.tt-subj{font-weight:700;color:var(--navy);display:block;line-height:1.25}
+.tt-tchr{display:inline-block;margin-top:3px;font-size:11px;color:#334155;background:#f1f5f9;padding:2px 6px;border-radius:6px;font-weight:600}
+.tt-cell.games{background:#ecfdf5}.tt-cell.games .tt-subj{color:#047857}.tt-cell.games .tt-tchr{background:#d1fae5;color:#065f46}
+.tt-cell.free{background:#fefce8}.tt-cell.free .tt-subj{color:#a16207}.tt-cell.free .tt-tchr{background:#fef08a;color:#854d0e}
+.tt-cell.lunch{background:#fff7ed;text-align:center;color:#c2410c;font-weight:700}
+.tt-mcard{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;margin-bottom:10px}
+.tt-mrow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px dotted var(--line)}
+.tt-mrow:last-child{border-bottom:0}
+
 [hidden]{display:none!important}
