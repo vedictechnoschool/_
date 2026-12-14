@@ -1,7 +1,7 @@
 {
-  "versionCode": 9,
-  "versionName": "1.8",
+  "versionCode": 10,
+  "versionName": "1.9",
   "apkUrl": "https://vedictechnoschool.co.in/vedic-techno-school.apk",
-  "webVersion": "2026.12.13.18",
-  "notes": "Added automatic app update alerts, full-module notifications, QR ID scanner, and faster performance."
+  "webVersion": "2026.12.14.19",
+  "notes": "Fixed Android Back button navigation, added nested section URLs (#/section/), and press-back-again exit guard."
 }

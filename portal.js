@@ -166,14 +166,80 @@ function bindShellEvents(){
  const navClick=e=>{
   const b=e.target.closest("[data-nav]");
   if(b){const dr=document.getElementById("appDrawer");if(dr)dr.hidden=true;openModule(b.dataset.nav);return}
-  if(e.target.closest("#dockMore")){const dr=document.getElementById("appDrawer");if(dr)dr.hidden=false;return}
-  if(e.target.closest("#drawerClose")||e.target.id==="appDrawer"){const dr=document.getElementById("appDrawer");if(dr)dr.hidden=true}
+  if(e.target.closest("#dockMore")){
+   const dr=document.getElementById("appDrawer");
+   if(dr){dr.hidden=false;try{history.pushState({mod:curMod,drawer:true},"","#/"+((curMod==="home"?"":curMod+"/"))+"apps/");window._vtsNavDepth=(window._vtsNavDepth||0)+1}catch(x){}}
+   return;
+  }
+  if(e.target.closest("#drawerClose")||e.target.id==="appDrawer"){
+   const dr=document.getElementById("appDrawer");
+   if(dr&&!dr.hidden){dr.hidden=true;if(/\/apps\/$/.test(location.hash))try{history.back()}catch(x){}}
+  }
  };
  ["sideNav","erpDock","appDrawer"].forEach(id=>{const x=document.getElementById(id);if(x)x.onclick=navClick});
+ if(!window._vtsPopBound){
+  window._vtsPopBound=true;
+  window.addEventListener("popstate",()=>{
+   const dr=document.getElementById("appDrawer");
+   const p=parseHashRoute();
+   if(p.drawer){if(dr)dr.hidden=false;return}
+   if(dr)dr.hidden=true;
+   if(p.mod!==curMod||JSON.stringify(p.sub)!==JSON.stringify(curSub))openModule(p.mod,p.sub,{fromPop:true});
+  });
+ }
 }
 
-function openModule(k){
+let curSub=[];
+function routeHash(mod,sub=[]){
+ const segs=(mod==="home"?[]:[mod,...(sub||[]).map(x=>encodeURIComponent(String(x))).filter(Boolean)]);
+ return segs.length?"#/"+segs.join("/")+"/":"#/";
+}
+function parseHashRoute(){
+ const raw=String(location.hash||"").replace(/^#\/?|\/+$/g,"");
+ if(!raw)return{mod:"home",sub:[],drawer:false};
+ const parts=raw.split("/").map(x=>{try{return decodeURIComponent(x)}catch(e){return x}}).filter(Boolean);
+ const drawer=parts[parts.length-1]==="apps";
+ if(drawer)parts.pop();
+ const mod=parts[0]&&allModules().includes(parts[0])?parts[0]:"home";
+ return{mod,sub:mod==="home"?[]:parts.slice(1),drawer};
+}
+function pushSubRoute(...sub){
+ curSub=sub.filter(x=>x!==undefined&&x!==null&&x!=="");
+ const target=routeHash(curMod,curSub);
+ if(location.hash!==target){
+  try{history.pushState({mod:curMod,sub:curSub},"",target);window._vtsNavDepth=(window._vtsNavDepth||0)+1}catch(e){}
+ }
+}
+window._vtsHandleBack=()=>{
+ for(const id of ["vtsUpdModal","apkGuideModal","credAsk","idEditAsk","pushAsk"]){
+  const m=document.getElementById(id);if(m&&!m.hidden){m.hidden=true;return true}
+ }
+ const navMob=document.getElementById("navLinksMobile");
+ if(navMob&&navMob.classList.contains("open")){navMob.classList.remove("open");document.getElementById("menuBtn")?.classList.remove("open");return true}
+ const dr=document.getElementById("appDrawer");
+ if(dr&&!dr.hidden){dr.hidden=true;if(/\/apps\/$/.test(location.hash))try{history.back()}catch(e){}return true}
+ const openAdd=document.querySelector("#main details.addbox[open]");
+ if(openAdd){openAdd.open=false;return true}
+ const openUpi=document.querySelector("#main .upi-box:not([hidden])");
+ if(openUpi){openUpi.hidden=true;return true}
+ if(document.documentElement.classList.contains("member")&&(curMod!=="home"||curSub.length>0)){
+  if((window._vtsNavDepth||0)>0){window._vtsNavDepth--;try{history.back();return true}catch(e){}}
+  openModule("home");return true;
+ }
+ return false;
+};
+
+function openModule(k,sub=[],opts={}){
+ if(k!=="home"&&!allModules().includes(k))k="home";
  curMod=k;
+ curSub=Array.isArray(sub)?sub.filter(x=>x!==undefined&&x!==null&&x!==""):[];
+ const nextHash=routeHash(k,curSub);
+ if(!opts.fromPop){
+  try{
+   if(opts.replace)history.replaceState({mod:k,sub:curSub},"",nextHash);
+   else if(location.hash!==nextHash){history.pushState({mod:k,sub:curSub},"",nextHash);window._vtsNavDepth=(window._vtsNavDepth||0)+1}
+  }catch(e){}
+ }
  renderNavShell();
  const main=document.getElementById("main");
  if(k==="home"){
@@ -185,9 +251,20 @@ function openModule(k){
  }
  const title=LB[k]||T[k]?.l||k;
  main.innerHTML=`<div class="mod-bar"><button type="button" class="mod-back" data-gohome="1">← Home</button><h2 data-i18n="t_${k}">${esc(title)}</h2></div><div class="secbody" data-sec="${k}"></div>`;
- renderSec(main.querySelector(".secbody"));
+ const secEl=main.querySelector(".secbody");
+ applySubToEl(k,secEl,curSub);
+ renderSec(secEl);
  applyLang();
  window.scrollTo({top:0,behavior:"instant"});
+}
+function applySubToEl(k,el,sub){
+ if(!el||!sub||!sub.length)return;
+ if(k==="health"||k==="timeline")el.dataset.sid=sub[0];
+ if(k==="calendar"&&/^\d{4}-\d{2}$/.test(sub[0])){el.dataset.cy=+sub[0].slice(0,4);el.dataset.cm=+sub[0].slice(5,7)-1}
+ if(k==="payroll"){if(sub[0])el.dataset.dt=sub[0];if(sub[1])el.dataset.ym=sub[1]}
+ if(k==="substitutions"){if(sub[0])el.dataset.dt=sub[0];if(sub[1])el.dataset.tid=sub[1]}
+ if(k==="cocurricular"){if(sub[0])el.dataset.cl=sub[0];if(sub[1])el.dataset.ex=sub[1]}
+ if(k==="fees"&&sub[0]){FEE_FILT=sub[0]}
 }
 
 function renderSec(el){const x=el.dataset.sec;const M={notices:noticesUI,attendance:attend,admin:adminUI,users:people,students:studentsAdminUI,data:devData,docs:docsUI,teachers:teachersUI,photos:photosUI,roster:rosterUI,mystudents:mystudentsUI,gallery:galleryUI,reviews:reviewsModUI,classwork:classworkUI,syllabus:syllabusUI,substitutions:substitutionsUI,gatepass:gatepassUI,health:healthUI,payroll:payrollUI,calendar:calendarUI,polls:pollsUI,transport:transportUI,badges:badgesUI,doubts:doubtsUI,cocurricular:cocurricularUI,seating:seatingUI,qrscan:qrscanUI,maintenance:maintenanceUI,audit:auditUI,digest:digestUI,radar:radarUI,papers:papersUI,timeline:timelineUI};M[x]?M[x](el):load(el)}
@@ -209,7 +286,10 @@ window.mountPortal=async()=>{
  LB.timetable=isT?"Class timetable":mgr?"Timetables":"Timetable";LB.complaints=staff?"Complaints":"Complaint";LB.tleaves=admin?"Teacher leaves":"Leave";
  GR=buildGroups();
  bindShellEvents();
- openModule("home");
+ const initR=parseHashRoute();
+ window._vtsNavDepth=initR.mod!=="home"?1:0;
+ openModule(initR.mod,initR.sub,{replace:true});
+ if(initR.drawer){const dr=document.getElementById("appDrawer");if(dr)dr.hidden=false}
  pushUI();
  return true;
 };
@@ -454,7 +534,7 @@ const onClick=async e=>{const b=e.target.closest("button");if(!b)return;const d=
  if(d.gohome!==undefined){openModule("home");return}
  if(d.nav!==undefined){openModule(d.nav);return}
  if(d.cancel!==undefined){const det=b.closest("details");if(det){det.querySelectorAll("input:not([type=file]),textarea").forEach(i=>i.value="");const m=det.querySelector(".msg");if(m)m.textContent="";det.open=false}return}
- if(d.cls!==undefined){const l=b.nextElementSibling;l.hidden=!l.hidden;b.classList.toggle("on",!l.hidden);return}
+ if(d.cls!==undefined){const l=b.nextElementSibling;l.hidden=!l.hidden;b.classList.toggle("on",!l.hidden);if(!l.hidden){const nm=b.querySelector("span")?.textContent;if(nm)pushSubRoute(nm)}return}
  if(d.az!==undefined){const sp=b.closest(".sp");spFill(sp,x=>d.az==="*"||x.full_name.trim()[0].toUpperCase()===d.az);return}
  if(d.ovcls!==undefined){const sec=b.closest("[data-sec]");if(sec&&sec.querySelector("#ac")){sec.querySelector("#ac").value=d.ovcls;if(sec.querySelector("#attOvDate")&&sec.querySelector("#ad"))sec.querySelector("#ad").value=sec.querySelector("#attOvDate").value;sec.querySelector("#ac").dispatchEvent(new Event("change"));sec.querySelector("#ac").scrollIntoView({behavior:"smooth",block:"center"})}return}
  const sec=e.target.closest("[data-sec]");if(!sec)return;ctx(sec);const tb=tab,TBL=T[tb]?(T[tb].tb||tb):tb,rl=()=>{ctx(sec);renderSec(sec)};
@@ -483,7 +563,7 @@ const onClick=async e=>{const b=e.target.closest("button");if(!b)return;const d=
   if(error){alert(error.message);return}
   toast("Event updated");if(window.refreshPublicNews)window.refreshPublicNews();rl();return;
  }
- if(d.feefilt!==undefined){FEE_FILT=d.feefilt;rl();return}
+ if(d.feefilt!==undefined){FEE_FILT=d.feefilt;pushSubRoute(d.feefilt);rl();return}
  if(d.calnav!==undefined){CAL_M+=Number(d.calnav);if(CAL_M<0){CAL_M=11;CAL_Y--}if(CAL_M>11){CAL_M=0;CAL_Y++}renderStudentCal(sec);return}
  if(d.absnotify!==undefined){
   const list=window._lastAbsent||[],dt=d.absnotify;if(!list.length)return;b.disabled=true;
@@ -493,7 +573,7 @@ const onClick=async e=>{const b=e.target.closest("button");if(!b)return;const d=
   if(am){am.className=error?"msg error":"msg ok";am.textContent=error?error.message:`Sent attendance alert to ${rows.length} absent student account(s).`}
   if(!error)toast("Absent alerts sent");return;
  }
- if(d.upishow!==undefined){showUpiPanel(sec,d.upishow);return}
+ if(d.upishow!==undefined){showUpiPanel(sec,d.upishow);pushSubRoute("upi",d.upishow);return}
  if(d.utrsubmit!==undefined){
   const fid=d.utrsubmit,utr=(sec.querySelector("#utr_in_"+fid)||{}).value.trim(),note=(sec.querySelector("#utr_nt_"+fid)||{}).value.trim()||null,fileIn=sec.querySelector("#utr_img_"+fid),m=sec.querySelector("#utr_m_"+fid);
   if(utr.length<4){m.className="msg error";m.textContent="Enter a valid UTR or transaction reference number.";return}
@@ -1095,8 +1175,8 @@ async function substitutionsUI(el){
  }).join("");
  el.innerHTML=`<div class="card"><h2>Plan proxy teachers</h2><div class="row2"><label>Date<input type="date" id="px_dt" value="${esc(dt)}"></label><label>Absent teacher<select id="px_t">${TCH.map(t=>`<option value="${esc(t.id)}" ${t.id===selTid?"selected":""}>${esc(t.full_name)}${onLeaveIds.has(t.id)?" (On Leave)":""}</option>`).join("")}</select></label></div><p class="mini">Weekday: <b>${dn||"Sunday (No regular periods)"}</b>${lvs.length?` · ${lvs.length} teacher leave(s) on this date`:""}</p>${periods.length?`<div style="overflow-x:auto"><table><tr><th>Period</th><th>Class &amp; Subject</th><th>Substitute Teacher</th><th></th></tr>${periodRows}</table></div>`:'<p class="mini">No scheduled timetable periods for this teacher on this day.</p>'}</div>
  <div class="card"><h2>Assigned substitutions on ${fmt(dt)}</h2>${subs.length?subs.map(s=>item(`Period ${s.period} · ${s.class_name}`,`${s.subject?esc(s.subject)+" · ":""}Proxy: <b>${esc(s.sub_teacher_name)}</b> (for ${esc(s.absent_teacher_name)})`,"",`<button type="button" class="btn small danger" data-pxdel="${s.id}">Remove</button>`)).join(""):'<p class="mini">None assigned for this date yet.</p>'}</div>`;
- el.querySelector("#px_dt").onchange=e=>{el.dataset.dt=e.target.value||today();substitutionsUI(el)};
- el.querySelector("#px_t").onchange=e=>{el.dataset.tid=e.target.value;substitutionsUI(el)};
+ el.querySelector("#px_dt").onchange=e=>{el.dataset.dt=e.target.value||today();pushSubRoute(el.dataset.dt,el.dataset.tid);substitutionsUI(el)};
+ el.querySelector("#px_t").onchange=e=>{el.dataset.tid=e.target.value;pushSubRoute(el.dataset.dt,el.dataset.tid);substitutionsUI(el)};
  el.querySelectorAll("[data-assignp]").forEach(btn=>btn.onclick=async()=>{
   const[per,cls]=btn.dataset.assignp.split(":"),sel=el.querySelector(`select[data-subp="${per}"][data-subc="${cls}"]`);
   const subT=TCH.find(t=>t.id===sel.value),absT=TCH.find(t=>t.id===selTid);if(!subT)return;
@@ -1143,7 +1223,7 @@ async function healthUI(el){
  const selHTML=staff?`<div class="card"><label style="margin-top:0">Select student<select id="hl_stu">${stuList.map(s=>`<option value="${esc(s.id)}" ${s.id===sid?"selected":""}>${esc(s.full_name)} (${esc(s.class_name||"?")})</option>`).join("")}</select></label></div>`:"";
  const cardSummary=`<div class="card"><h2>Medical &amp; Emergency Card</h2><div class="fee-kpis"><div class="fee-kpi"><b class="errc">${esc(st.blood_group||"—")}</b><small>Blood group</small></div><div class="fee-kpi"><b>${esc(st.height_cm||"—")}</b><small>Height (cm)</small></div><div class="fee-kpi"><b>${esc(st.weight_kg||"—")}</b><small>Weight (kg)</small></div><div class="fee-kpi"><b>${st.health_updated_at?fmt(st.health_updated_at):"—"}</b><small>Last updated</small></div></div><p><b>Allergies:</b> ${esc(st.allergies||"None reported")}<br><b>Medical conditions / notes:</b> ${esc(st.medical_notes||"None reported")}<br><b>Emergency contact:</b> ${esc(st.emergency_contact||st.phone||"—")} ${callWaBtns(st.emergency_contact||st.phone,st.full_name)}<br><b>Doctor / hospital info:</b> ${esc(st.doctor_info||"Not set")}</p></div>`;
  el.innerHTML=selHTML+cardSummary+`<div class="card"><h3>${staff?"Update student health details":"Update allergy / emergency info"}</h3><div class="row2"><label>Blood group<select id="hl_bg">${BLOODS.map(b=>`<option value="${b}" ${b===(st.blood_group||"")?"selected":""}>${b||"- Select -"}</option>`).join("")}</select></label><label>Emergency contact phone<input id="hl_ec" type="tel" value="${esc(st.emergency_contact||st.phone||"")}"></label></div><div class="row2"><label>Height (cm)<input id="hl_ht" value="${esc(st.height_cm||"")}" placeholder="e.g. 132"></label><label>Weight (kg)<input id="hl_wt" value="${esc(st.weight_kg||"")}" placeholder="e.g. 28"></label></div><label>Allergies (food, medicine, dust)<input id="hl_al" value="${esc(st.allergies||"")}" placeholder="e.g. Peanuts / None"></label><label>Medical conditions / instructions<textarea id="hl_md" rows="2" placeholder="e.g. Asthma inhaler in bag">${esc(st.medical_notes||"")}</textarea></label><label>Family doctor / hospital preference<input id="hl_dr" value="${esc(st.doctor_info||"")}" placeholder="Name &amp; phone (optional)"></label><button type="button" class="btn" id="hl_sv">Save health card</button><div class="msg" id="hl_m"></div></div>`;
- if(el.querySelector("#hl_stu"))el.querySelector("#hl_stu").onchange=e=>{el.dataset.sid=e.target.value;healthUI(el)};
+ if(el.querySelector("#hl_stu"))el.querySelector("#hl_stu").onchange=e=>{el.dataset.sid=e.target.value;pushSubRoute(el.dataset.sid);healthUI(el)};
  el.querySelector("#hl_sv").onclick=async()=>{
   const patch={blood_group:el.querySelector("#hl_bg").value||null,emergency_contact:el.querySelector("#hl_ec").value.trim()||null,height_cm:el.querySelector("#hl_ht").value.trim()||null,weight_kg:el.querySelector("#hl_wt").value.trim()||null,allergies:el.querySelector("#hl_al").value.trim()||null,medical_notes:el.querySelector("#hl_md").value.trim()||null,doctor_info:el.querySelector("#hl_dr").value.trim()||null,health_updated_at:new Date().toISOString()};
   const{error}=await sb.from("profiles").update(patch).eq("id",st.id);
@@ -1177,8 +1257,8 @@ async function payrollUI(el){
  el.innerHTML=`<div class="card"><h2>Daily staff attendance</h2><label>Date<input type="date" id="sa_dt" value="${esc(dt)}"></label>${attHTML}</div>
  <div class="card"><h2>Monthly salary structure &amp; slips</h2><div class="row2"><label>Month<input type="month" id="sl_ym" value="${esc(ym)}"></label><label>Working days in month<input type="number" id="sl_wd" value="26" min="1" max="31"></label></div><div style="overflow-x:auto"><table><tr><th>Staff</th><th>Basic (₹)</th><th>Allowances (₹)</th><th>Fixed Ded. (₹)</th></tr>${cfgRows}</table></div><button type="button" class="btn small ghost" id="sc_save">Save salary structure</button> <button type="button" class="btn small ok" id="sl_gen">Generate / Refresh Monthly Slips</button><div class="msg" id="sl_m"></div></div>
  <div class="card"><h2>Salary slips for ${esc(ym)}</h2>${slips.length?slips.map(s=>`<div class="item"><h3>${esc(s.staff_name)} · ₹${Number(s.net_pay).toLocaleString("en-IN")}</h3><small>Present ${s.present_days} · Half ${s.half_days} · Leave ${s.paid_leaves} · Absent ${s.absent_days} · <span class="badge ${s.paid?"g":"w"}">${s.paid?"Paid "+fmt(s.paid_on):"Pending"}</span></small><div>${!s.paid?`<button type="button" class="btn small ok" data-slpay="${s.id}">Mark paid</button> `:""}<button type="button" class="btn small" data-pslip="${s.id}">Print slip</button></div></div>`).join(""):'<p class="mini">No slips generated for this month yet.</p>'}</div>`;
- el.querySelector("#sa_dt").onchange=e=>{el.dataset.dt=e.target.value||today();payrollUI(el)};
- el.querySelector("#sl_ym").onchange=e=>{el.dataset.ym=e.target.value||ym;payrollUI(el)};
+ el.querySelector("#sa_dt").onchange=e=>{el.dataset.dt=e.target.value||today();pushSubRoute(el.dataset.dt,el.dataset.ym);payrollUI(el)};
+ el.querySelector("#sl_ym").onchange=e=>{el.dataset.ym=e.target.value||ym;pushSubRoute(el.dataset.dt,el.dataset.ym);payrollUI(el)};
  if(el.querySelector("#sa_save"))el.querySelector("#sa_save").onclick=async()=>{
   const rows=[...el.querySelectorAll("[data-stfa]")].map(s=>({staff_id:s.dataset.stfa,on_date:dt,status:s.value}));
   const{error}=await sb.from("staff_attendance").upsert(rows,{onConflict:"staff_id,on_date"});
@@ -1278,8 +1358,8 @@ async function calendarUI(el){
   +`<div class="card"><div class="cal-head"><button type="button" class="btn small ghost" id="c_prev">❮ Prev</button><b>${monthName}</b><button type="button" class="btn small ghost" id="c_next">Next ❯</button></div><div class="cal-grid">${["Mon","Tue","Wed","Thu","Fri","Sat","Sun"].map(w=>`<div class="cal-dow">${w}</div>`).join("")}${cells}</div><div class="cal-legend"><span><i class="cal-dot" style="background:#fef3c7;border:1px solid #f59e0b"></i>Holiday</span><span><i class="cal-dot" style="background:#dcfce7;border:1px solid #86efac"></i>Event / PTM</span><span><i class="cal-dot" style="background:#fee2e2;border:1px solid #fca5a5"></i>Exam</span></div></div>`
   +`<div class="card"><h3>In ${monthName}</h3>${monthItems.length?monthItems.map(x=>item(fmt(x.date)+" · "+x.title,x.kind.toUpperCase(),x.note||"",x.id&&mgr&&!hR.offline?`<button type="button" class="btn small danger" data-chdel="${x.id}">Delete</button>`:"")).join(""):'<p class="mini">No holidays or events listed this month.</p>'}</div>`
   +`<div class="card"><h3>${y} Holidays (${yearHolidays.length})</h3><table><tr><th>Date</th><th>Occasion</th><th>Type</th></tr>${yearHolidays.map(h=>`<tr><td>${fmt(h.date)}</td><td>${esc(h.title)}</td><td><span class="badge ${h.kind==="public"?"w":""}">${esc(h.kind)}</span></td></tr>`).join("")}</table></div>`;
- el.querySelector("#c_prev").onclick=()=>{let nm=m-1,ny=y;if(nm<0){nm=11;ny--}el.dataset.cy=ny;el.dataset.cm=nm;calendarUI(el)};
- el.querySelector("#c_next").onclick=()=>{let nm=m+1,ny=y;if(nm>11){nm=0;ny++}el.dataset.cy=ny;el.dataset.cm=nm;calendarUI(el)};
+ el.querySelector("#c_prev").onclick=()=>{let nm=m-1,ny=y;if(nm<0){nm=11;ny--}el.dataset.cy=ny;el.dataset.cm=nm;pushSubRoute(`${ny}-${String(nm+1).padStart(2,"0")}`);calendarUI(el)};
+ el.querySelector("#c_next").onclick=()=>{let nm=m+1,ny=y;if(nm>11){nm=0;ny++}el.dataset.cy=ny;el.dataset.cm=nm;pushSubRoute(`${ny}-${String(nm+1).padStart(2,"0")}`);calendarUI(el)};
  if(el.querySelector("#ch_sv"))el.querySelector("#ch_sv").onclick=async()=>{
   const mBox=el.querySelector("#ch_m"),dt=el.querySelector("#ch_dt").value,tp=el.querySelector("#ch_tp").value,ti=el.querySelector("#ch_ti").value.trim(),nt=el.querySelector("#ch_nt").value.trim()||null;
   if(!dt||!ti){mBox.className="msg error";mBox.textContent="Pick date and name.";return}
@@ -1440,8 +1520,8 @@ async function cocurricularUI(el){
  const gMap={};(data||[]).forEach(r=>{gMap[r.student_id+"|"+r.skill]=r.grade});
  const rowsHTML=list.length?`<div style="overflow-x:auto"><table><tr><th>Student</th>${CO_SKILLS.map(sk=>`<th>${esc(sk)}</th>`).join("")}</tr>${list.map(st=>`<tr><td><b>${esc(st.full_name)}</b><br><small class="mini">Roll ${st.roll_no||"-"}</small></td>${CO_SKILLS.map(sk=>{const cur=gMap[st.id+"|"+sk]||"";return `<td><select data-cc="${st.id}|${esc(sk)}" style="min-width:64px;padding:6px"><option value="">-</option>${["A+","A","B","C"].map(g=>`<option ${cur===g?"selected":""}>${g}</option>`).join("")}</select></td>`}).join("")}</tr>`).join("")}</table></div><button type="button" class="btn" id="cc_sv">Save co-curricular grades</button><div class="msg" id="cc_m"></div>`:'<p class="mini">No students in this class yet.</p>';
  el.innerHTML=`<div class="card"><h2>Co-curricular &amp; life-skills grading</h2><p class="mini">These grades appear automatically on each student's printable Progress Report Card.</p><div class="row2"><label>Class<select id="cc_cl">${clsAllowed.map(c=>`<option ${c===cl?"selected":""}>${esc(c)}</option>`).join("")}</select></label><label>Exam / Term<input id="cc_ex" value="${esc(ex)}" placeholder="e.g. Half Yearly / Annual"></label></div>${rowsHTML}</div>`;
- el.querySelector("#cc_cl").onchange=e=>{el.dataset.cl=e.target.value;cocurricularUI(el)};
- el.querySelector("#cc_ex").onchange=e=>{el.dataset.ex=e.target.value.trim()||"Half Yearly";cocurricularUI(el)};
+ el.querySelector("#cc_cl").onchange=e=>{el.dataset.cl=e.target.value;pushSubRoute(el.dataset.cl,el.dataset.ex);cocurricularUI(el)};
+ el.querySelector("#cc_ex").onchange=e=>{el.dataset.ex=e.target.value.trim()||"Half Yearly";pushSubRoute(el.dataset.cl,el.dataset.ex);cocurricularUI(el)};
  if(el.querySelector("#cc_sv"))el.querySelector("#cc_sv").onclick=async()=>{
   const exName=el.querySelector("#cc_ex").value.trim()||"Half Yearly",m=el.querySelector("#cc_m");
   const up=[...el.querySelectorAll("[data-cc]")].filter(s=>s.value).map(s=>{const[sid,sk]=s.dataset.cc.split("|");return{student_id:sid,exam:exName,skill:sk,grade:s.value,updated_by:me.full_name||"Teacher",updated_at:new Date().toISOString()}});
@@ -1702,6 +1782,6 @@ async function timelineUI(el){
  const picker=staff?`<div class="card"><label style="margin-top:0">Student<select id="tm_stu">${stuList.map(s=>`<option value="${esc(s.id)}" ${s.id===sid?"selected":""}>${esc(s.full_name)} (${esc(s.class_name||"?")})</option>`).join("")}</select></label></div>`:"";
  const photos=(glR.data||[]).length?`<div class="card"><h3>Campus Memories</h3><div class="gal-grid">${(glR.data||[]).map(p=>`<div class="gal-card"><img src="${esc(p.image_url)}" alt="${esc(p.caption||"")}"><div class="gal-meta">${p.caption?`<span>${esc(p.caption)}</span>`:""}${shareBtn(p.caption||"Vedic Techno School Memory","",p.image_url)}</div></div>`).join("")}</div></div>`:"";
  el.innerHTML=picker+`<div class="card" id="tm_box"><h2>${esc(st.full_name)}'s Achievement Timeline</h2><p class="mini">${esc(st.class_name||"Vedic Techno School")}${st.admission_no?" · Adm. ID "+esc(st.admission_no):""}</p><p><button type="button" class="btn small ghost" data-print="tm_box">Print Memory Book</button></p>${events.length?events.map(e=>item(`${e.ic} ${e.t}`,`${fmt(e.d)} · ${esc(e.sub)}`,e.body)).join(""):'<p class="mini">Badges, topper medals, and exam milestones will appear here automatically.</p>'}</div>`+photos;
- if(el.querySelector("#tm_stu"))el.querySelector("#tm_stu").onchange=e=>{el.dataset.sid=e.target.value;timelineUI(el)};
+ if(el.querySelector("#tm_stu"))el.querySelector("#tm_stu").onchange=e=>{el.dataset.sid=e.target.value;pushSubRoute(el.dataset.sid);timelineUI(el)};
 }
 })();
